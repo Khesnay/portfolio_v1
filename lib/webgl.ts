@@ -32,12 +32,3 @@ export function makeProgram(gl: WebGLRenderingContext, fragment: string): WebGLP
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   return prog;
 }
-
-export const prefersReducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Calls back when the visitor's motion preference changes. For useSyncExternalStore. */
-export const subscribeReducedMotion = (onChange: () => void) => {
-  const mq = matchMedia("(prefers-reduced-motion: reduce)");
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
-};

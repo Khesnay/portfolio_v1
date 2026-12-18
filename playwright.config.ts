@@ -11,12 +11,19 @@ export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // One retry: the parity test opens the prototype, which loads its fonts from Google Fonts, so a slow network can stall a page.
+  retries: 1,
   timeout: process.env.CI ? 180_000 : 60_000,
   workers: process.env.CI ? 2 : 3,
   expect: { timeout: 15_000 },
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure", ...devices["Desktop Chrome"], launchOptions: { args: gpuArgs } },
+  // The prototype's behaviour checks measure short timings (the dropdown's 350 ms grace period, a 2.5 s layout-shift window),
+  // so they run on their own after everything else, not while other workers load the machine.
+  projects: [
+    { name: "main", grepInvert: /behaviour matches the prototype/ },
+    { name: "timing", grep: /behaviour matches the prototype/, dependencies: ["main"], fullyParallel: false },
+  ],
   webServer: {
     command: `pnpm build && pnpm exec wrangler dev --port ${PORT} --local`,
     url: `http://localhost:${PORT}`,

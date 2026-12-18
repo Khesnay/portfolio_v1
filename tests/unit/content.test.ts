@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCase, getCases, getOtherCases, getSite, getToc, accentFor, getIllustration, getAltText, getPageMeta } from "@/content";
+import { getCase, getCases, getOtherCases, getSite, getToc, getScenes, isBookingOn, getIllustration, getAltText, getPageMeta } from "@/content";
 import { illustrationKeys } from "@/content/illustrations";
 
 const expected = {
@@ -63,11 +63,17 @@ describe("content module", () => {
     expect(getOtherCases("kyc-kyb").map((c) => c.slug)).toEqual(["travel-rule", "compliance-suite"]);
   });
 
-  it("uses acid outside the case studies", () => {
-    expect(accentFor("/")).toBe("acid");
-    expect(accentFor("/contact")).toBe("acid");
-    expect(accentFor("/case-studies/compliance-suite")).toBe("lilac");
-    expect(accentFor("/case-studies/kyc-kyb/")).toBe("blue");
+  it("gives each route the prototype's accent, background and angle", () => {
+    const scenes = getScenes();
+    expect(scenes.home).toEqual({ acc: "acid", bg: [[0.085, 0.105, 0.032], [0.075, 0.045, 0.12], [0.02, 0.12, 0.28]], ang: -2.36 });
+    expect(scenes.contact).toEqual({ acc: "peach", bg: [[0.086, 0.055, 0.027], [0.051, 0.035, 0.024], [0.095, 0.002, 0.16]], ang: -1.57 });
+    expect(scenes["kyc-kyb"]?.acc).toBe("blue");
+    expect(scenes["compliance-suite"]).toMatchObject({ acc: "lilac", ang: 2.36 });
+    expect(scenes["*"]?.acc).toBe("acid");
+  });
+
+  it("keeps call booking switched off for v1", () => {
+    expect(isBookingOn()).toBe(false);
   });
 
   it("keeps copy free of em dashes and client names", () => {

@@ -54,8 +54,11 @@ test.describe("case study at desktop", () => {
     const a = await dot.getAttribute("cx"), ay = await dot.getAttribute("cy");
     await page.waitForTimeout(400);
     expect([await dot.getAttribute("cx"), await dot.getAttribute("cy")]).not.toEqual([a, ay]);
-    // nothing fades in or out
-    expect(await dot.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    // each dot fades in at the start of its path and out at the end, as in the prototype
+    const seen = new Set<string>();
+    for (let i = 0; i < 12; i++) { seen.add(await dot.evaluate((el) => (el as SVGCircleElement).style.opacity)); await page.waitForTimeout(120); }
+    expect(seen.size).toBeGreaterThan(2);
+    expect([...seen].every((o) => Number(o) >= 0 && Number(o) <= 1)).toBe(true);
   });
 });
 
