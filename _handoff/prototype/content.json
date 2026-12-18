@@ -7,8 +7,8 @@
   ],
   "sections": [
    {
-    "id": "what-the-travel-rule-is",
-    "h": "What the Travel Rule is",
+    "id": "travel-rule-101",
+    "h": "Travel Rule 101",
     "blocks": [
      {
       "t": "p",
@@ -42,7 +42,7 @@
      },
      {
       "t": "p",
-      "x": "It comes from the Financial Action Task Force. Its Recommendation 16 covers what must travel with a transfer, and in June 2019 it was applied to virtual asset service providers. In June 2025 the FATF revised Recommendation 16 again, with the changes due by the end of 2030."
+      "x": "It comes from the Financial Action Task Force. Its Recommendation 16 covers what must travel with a transfer, and in June 2019 it was applied to virtual asset service providers. In June 2025 the FATF revised Recommendation 16 again, with the changes to apply from 2030."
      },
      {
       "t": "p",
@@ -74,11 +74,6 @@
      {
       "t": "p",
       "x": "The last point is what made this urgent. The Travel Rule is not something to add later. It has to work before the first client transfer."
-     },
-     {
-      "t": "img",
-      "src": "tr-how",
-      "name": "How it works"
      }
     ]
    },
@@ -92,56 +87,59 @@
      },
      {
       "t": "p",
-      "x": "Some providers speak TRISA, an open peer-to-peer protocol with its own directory of verified members. Others use hosted networks run by a vendor. The counterparty chooses, not you. A provider on only one of them cannot reach half the market."
+      "x": "Some providers speak TRISA, an open peer-to-peer protocol with its own directory of verified members. Others use hosted networks run by a vendor. The counterparty chooses, not you. A provider on only one of them cannot reach every counterparty."
      },
      {
       "t": "p",
-      "x": "So the job became a systems problem with three demands: be reachable on both, show the compliance team one picture, and never send an incomplete identity."
+      "x": "So the job came down to three demands: be reachable on both, never send an incomplete identity, and keep every exchange on record."
      },
      {
       "t": "h3",
-      "x": "Three parts that fail on their own",
-      "id": "three-parts-that-fail-on-their-own"
+      "id": "sending-and-receiving-kept-apart",
+      "x": "Sending and receiving, kept apart"
      },
      {
       "t": "p",
-      "x": "I split the system into three parts, so a problem in one would not take down the others."
+      "x": "I split the work so that a problem in one part would not take down the others."
      },
      {
       "t": "ul",
       "items": [
        [
         [
-         "The node speaks TRISA to other providers. It sends and receives the protocol's secure envelopes, checks the other side's certificate, and logs each exchange. It holds no business rules about clients.",
-         0
+         "The bridge",
+         true
+        ],
+        [
+         " watches the custody platform for outgoing transfers, decides whether a Travel Rule message is due, and sends it through the hosted network.",
+         false
         ]
        ],
        [
         [
-         "The identity register maps the client's wallets to verified identities, filled from onboarding. Nothing is sent without asking it first.",
-         0
+         "The identity register",
+         true
+        ],
+        [
+         " maps the client's wallets to verified identities, imported from compliance's own records. The bridge asks it before every send.",
+         false
         ]
        ],
        [
         [
-         "The bridge watches the custody platform for transfers. It decides whether a Travel Rule message is due, then routes it to the TRISA node or to the hosted network, depending on where the counterparty is.",
-         0
+         "The node",
+         true
+        ],
+        [
+         " speaks TRISA. It receives other providers' secure envelopes, checks their certificates, logs each exchange, and refuses a transfer when the beneficiary's identity is unknown or unreachable.",
+         false
         ]
        ]
       ]
      },
      {
       "t": "p",
-      "x": "Every path writes to one audit log. The compliance team sees one list of transfers, whatever protocol sits underneath."
-     },
-     {
-      "t": "img",
-      "src": "tr-three",
-      "name": "Three parts"
-     },
-     {
-      "t": "p",
-      "x": "The bridge checks the register before routing anything; both network paths end in the same audit log."
+      "x": "Each path keeps its own log, so every exchange, sent or received, is on record."
      },
      {
       "t": "img",
@@ -150,21 +148,21 @@
      },
      {
       "t": "h3",
-      "x": "Refuse rather than guess",
-      "id": "refuse-rather-than-guess"
+      "id": "refuse-rather-than-guess",
+      "x": "Refuse rather than guess"
      },
      {
       "t": "p",
-      "x": "The register carries the most important rule in the design. If an identity is incomplete, the bridge does not send. It records why and holds the message until the identity is completed."
+      "x": "The register carries the most important rule in the design. If an identity is incomplete, the bridge does not send. It refuses and records why."
      },
      {
       "t": "p",
-      "x": "Sending personal data to the wrong party, or sending it half-filled, is worse than sending nothing. A held message can be fixed. A leaked one cannot."
+      "x": "Sending personal data to the wrong party, or sending it half-filled, is worse than sending nothing. A refusal can be corrected. A leak cannot."
      },
      {
       "t": "h3",
-      "x": "Certificates are the network",
-      "id": "certificates-are-the-network"
+      "id": "certificates-are-the-network",
+      "x": "Certificates are the network"
      },
      {
       "t": "p",
@@ -172,7 +170,7 @@
      },
      {
       "t": "p",
-      "x": "So certificates got their own lifecycle: a written renewal procedure, a reminder well before expiry, a test against the directory, and a check that the live node answers."
+      "x": "So certificates got their own lifecycle: a written renewal procedure, a reminder well before expiry, a check against the directory as part of each renewal, and a probe that confirms the live node answers."
      },
      {
       "t": "img",
@@ -181,8 +179,8 @@
      },
      {
       "t": "h3",
-      "x": "Test network first, then the real one",
-      "id": "test-network-first-then-the-real-one"
+      "id": "test-network-first-then-the-real-one",
+      "x": "Test network first, then the real one"
      },
      {
       "t": "p",
@@ -190,16 +188,16 @@
      },
      {
       "t": "p",
-      "x": "The node went on the test network first, where the directory checks new members: a valid certificate, an endpoint that answers, and a correct Travel Rule exchange. Passing that is what certified means here. Then came the main network with production certificates, and then the hosted network path through the same bridge."
+      "x": "The node went on the test network first, where the directory reviews and verifies new members. It passed, then joined the main network with production certificates. It runs on both today."
      },
      {
       "t": "h3",
-      "x": "Written down as I went",
-      "id": "written-down-as-i-went"
+      "id": "written-down",
+      "x": "Written down"
      },
      {
       "t": "p",
-      "x": "I wrote the runbook while building: deployment, certificate renewal, directory re-verification, and what each alert means. The test of a runbook is whether someone who did not build the system can follow it."
+      "x": "The certificate renewal procedure is written. The rest of the runbook, directory re-verification and what each alert means, is in progress. The test of a runbook is whether someone who did not build the system can follow it."
      }
     ]
    },
@@ -213,14 +211,52 @@
      },
      {
       "t": "p",
-      "x": "Three choices did most of the work. Being on both kinds of network, because the counterparty decides. Refusing to send rather than guessing, because a held message can be fixed. And treating certificates and the runbook as part of the product, because the team that runs it afterwards was not there when it was built."
+      "x": "Three choices did most of the work. Being reachable on both kinds of network, because the counterparty decides. Refusing to send rather than guessing, because a refusal can be corrected and a leak cannot. And treating certificates as part of the product, because an expired one fails without a sound."
      },
      {
       "t": "p",
-      "x": "The result was a provider that could send and receive Travel Rule data on either network, show every exchange from one log, and renew its own certificates."
+      "x": "The result: Travel Rule data sent through the hosted network and received from TRISA providers on the main network, with every exchange on record."
+     }
+    ]
+   },
+   {
+    "id": "sources",
+    "h": "Sources",
+    "blocks": [
+     {
+      "t": "src",
+      "items": [
+       [
+        "Compliance and Risk Management Rulebook, Rule III.G: FATF Travel Rule",
+        "VARA",
+        "https://rulebooks.vara.ae/node/146"
+       ],
+       [
+        "Public statement on virtual assets and the Interpretive Note to Recommendation 15, June 2019",
+        "FATF",
+        "https://www.fatf-gafi.org/en/publications/Fatfrecommendations/Public-statement-virtual-assets.html"
+       ],
+       [
+        "Update to Recommendation 16 on payment transparency, June 2025",
+        "FATF",
+        "https://www.fatf-gafi.org/en/publications/Fatfrecommendations/update-Recommendation-16-payment-transparency-june-2025.html"
+       ],
+       [
+        "Global Directory Service: TestNet, MainNet and certificates",
+        "TRISA",
+        "https://trisacrypto.github.io/gds/index.html"
+       ]
+      ],
+      "note": "Official texts, read on 18 December 2026."
      }
     ]
    }
+  ],
+  "meta": [
+   [
+    "Role",
+    "Backend and integration, support after launch."
+   ]
   ]
  },
  "kyc-kyb": {
@@ -328,7 +364,7 @@
     "blocks": [
      {
       "t": "p",
-      "x": "My client did onboarding by hand, with a screening provider that was about to be switched off. The compliance team chose a verification vendor. My job was everything around it."
+      "x": "My client did onboarding by hand. The compliance team chose a verification vendor. My job was everything around it."
      },
      {
       "t": "p",
@@ -418,7 +454,7 @@
          1
         ],
         [
-         " A small service at the edge, apart from the website, is the only thing that holds the vendor's credentials. The website vouches for a session with a short-lived signed pass. The service checks the pass, then opens a verification for that session. The browser sees a temporary ticket, never a secret.",
+         " A small service at the edge, apart from the website, is the only thing that holds the vendor's credentials. The website vouches for a session with a signed pass that expires. The service checks the pass, then opens a verification for that session. The browser sees a temporary ticket, never a secret.",
          0
         ]
        ],
@@ -450,7 +486,7 @@
      },
      {
       "t": "p",
-      "x": "Verdicts come back by webhook. The service checks the vendor's signature before reading the message, keeps the original delivery, and only then updates the record. Because messages fail, a scheduled job also asks the vendor directly and repairs anything that drifted."
+      "x": "Verdicts come back by webhook. The service checks the vendor's signature before reading the message, and stores the original delivery in the same write as the record update. Because messages fail, a scheduled job also asks the vendor directly and repairs anything that drifted."
      },
      {
       "t": "p",
@@ -480,7 +516,7 @@
      },
      {
       "t": "p",
-      "x": "A written specification with numbered rules came before most of the code. No vendor secret on the website. Fail closed. Never log a secret. One change, one review. Those rules are why another engineer can take the service over."
+      "x": "A written specification with numbered rules guides the code: no vendor secret on the website, fail closed, never log a secret. Those rules are why another engineer can take the service over."
      }
     ]
    },
@@ -501,13 +537,41 @@
       "x": "The line between engineering and compliance stays deliberate. Engineering owns the identifier and the plumbing. Compliance owns every threshold and every decision, and none of them are set in code."
      }
     ]
+   },
+   {
+    "id": "sources",
+    "h": "Sources",
+    "blocks": [
+     {
+      "t": "src",
+      "items": [
+       [
+        "Compliance and Risk Management Rulebook, Rule III.E: Client Due Diligence",
+        "VARA",
+        "https://rulebooks.vara.ae/node/144"
+       ],
+       [
+        "The FATF Recommendations, Recommendation 10: Customer due diligence",
+        "FATF",
+        "https://www.fatf-gafi.org/content/dam/fatf-gafi/recommendations/FATF%20Recommendations%202012.pdf.coredownload.inline.pdf"
+       ]
+      ],
+      "note": "Official texts, read on 18 December 2026."
+     }
+    ]
    }
+  ],
+  "meta": [
+   [
+    "Role",
+    "Frontend, backend and integration, support after launch."
+   ]
   ]
  },
  "compliance-suite": {
   "title": "Compliance suite",
   "intro": [
-   "A regulated exchange had good vendors for custody, risk scoring and the Travel Rule, and no single picture of what its clients were doing. This is how I joined them into one monitored record, and built a read-only screen over it that cannot change what it shows."
+   "A regulated exchange had good vendors for custody, risk scoring and the Travel Rule, and no single picture of what its clients were doing. This is how I am joining them into one monitored record that the compliance team can work from."
   ],
   "sections": [
    {
@@ -528,7 +592,7 @@
      },
      {
       "t": "p",
-      "x": "Nothing is broken. The picture simply does not exist anywhere. So how do you build one picture from three vendors, and a screen nobody can use to rewrite it?"
+      "x": "Nothing is broken. The picture simply does not exist anywhere. So how do you build one picture from three vendors that a compliance officer can stand behind?"
      }
     ]
    },
@@ -590,25 +654,16 @@
     ]
    },
    {
-    "id": "how-i-built-it",
-    "h": "How I built it",
+    "id": "how-im-building-it",
+    "h": "How I'm building it",
     "blocks": [
      {
       "t": "p",
-      "x": "Two layers. A monitoring service that joins the vendors into one record, and a read-only compliance view on top of it."
-     },
-     {
-      "t": "img",
-      "src": "cs-sources",
-      "name": "Three sources"
+      "x": "Two parts. A monitoring service, built and tested, that brings the vendors' data together. And a compliance suite, in development, where the team works from one record."
      },
      {
       "t": "p",
-      "x": "Everything flows up to the team; the only thing the screen sends out is a logged request, never an action."
-     },
-     {
-      "t": "p",
-      "x": "Five constraints shaped both:"
+      "x": "Five constraints shape both:"
      },
      {
       "t": "ul",
@@ -616,51 +671,51 @@
        [
         [
          "Vendors fail.",
-         1
+         true
         ],
         [
          " Usually at night. A system that goes quiet when its source goes quiet is lying by omission.",
-         0
+         false
         ]
        ],
        [
         [
          "Alerts are a budget.",
-         1
+         true
         ],
         [
          " An officer can only read so many properly. Every false one spends attention a true one will need.",
-         0
+         false
         ]
        ],
        [
         [
          "Money is not a number.",
-         1
+         true
         ],
         [
-         " Amounts in different assets cannot be added, rounded or passed through floating point without one day being wrong.",
-         0
+         " In the compliance suite, amounts in different assets are never added, rounded or passed through floating point.",
+         false
         ]
        ],
        [
         [
          "The trail must survive scrutiny.",
-         1
+         true
         ],
         [
          " What the system shows gets acted on. Evidence matters more than speed.",
-         0
+         false
         ]
        ],
        [
         [
          "The rules are not mine.",
-         1
+         true
         ],
         [
          " What counts as high risk, and what gets held: compliance decides. The software applies and reports.",
-         0
+         false
         ]
        ]
       ]
@@ -672,8 +727,12 @@
      },
      {
       "t": "h3",
-      "x": "The monitoring service",
-      "id": "the-monitoring-service"
+      "id": "the-monitoring-service",
+      "x": "The monitoring service"
+     },
+     {
+      "t": "p",
+      "x": "Built and tested."
      },
      {
       "t": "ul",
@@ -681,140 +740,119 @@
        [
         [
          "Intake.",
-         1
+         true
         ],
         [
-         " Custody events arrive by webhook and are verified and stored exactly as received before anything interprets them. Risk scores are fetched per transfer. Travel Rule states are read from the node in case study 01. Any later conclusion traces back to what a vendor actually said.",
-         0
+         " Custody events arrive by webhook, and the service checks the vendor's signature before reading them. Each transfer goes to the analytics vendor for a risk score, which comes back the same way.",
+         false
         ]
        ],
        [
         [
          "The join.",
-         1
+         true
         ],
         [
-         " An identity register links every wallet to a client. With it, a custody movement, its risk score and its Travel Rule state become one line about one client.",
-         0
+         " An identity register links every wallet to a client. The Travel Rule node from case study 01 reads its identity data from here.",
+         false
         ]
        ],
        [
         [
-         "The rules.",
-         1
+         "Alerts.",
+         true
         ],
         [
-         " The service applies the compliance team's rules and raises an alert when a line crosses one. One event, one alert, written so the first line says what happened and to whom.",
-         0
+         " Alerts come from the vendor's risk grades and from Travel Rule checks, one per transfer and grade. The compliance team sets its own rules with its vendor; the service invents none.",
+         false
         ]
        ],
        [
         [
          "Honest degradation.",
-         1
+         true
         ],
         [
-         " When a vendor stops answering, the service keeps the last good snapshot, marks it stale everywhere it is used, and raises one alert for the outage. It never fills a gap with a guess.",
-         0
+         " When the custody vendor stops answering, the service keeps the last balances it received and raises one alert for the outage. It never fills the gap with a guess.",
+         false
         ]
        ],
        [
         [
          "Quarantine.",
-         1
+         true
         ],
         [
          " Dust and spam transfers are recognised, set aside and counted. They stay out of the alert queue and are never deleted.",
-         0
+         false
+        ]
+       ],
+       [
+        [
+         "Catch-up.",
+         true
+        ],
+        [
+         " A scheduled re-sync picks up custody transactions that were missed or changed, so a dropped message does not leave a hole.",
+         false
         ]
        ]
       ]
-     },
-     {
-      "t": "p",
-      "x": "Reconciliation runs alongside: custody movements are matched against client records and the vendors' own exports, line by line, so a period closes with its differences listed, not assumed away."
      },
      {
       "t": "p",
       "x": "A vendor can score a transfer. Only the client knows whose it is. That join is why this was built, not bought."
      },
      {
-      "t": "img",
-      "src": "cs-view",
-      "name": "Compliance view"
+      "t": "h3",
+      "id": "the-compliance-suite",
+      "x": "The compliance suite"
      },
      {
-      "t": "h3",
-      "x": "The compliance view",
-      "id": "the-compliance-view"
+      "t": "p",
+      "x": "In development. The suite owns its data and takes vendor data directly, so the team works from one record instead of three screens. Built and tested so far:"
      },
      {
       "t": "ul",
       "items": [
        [
         [
-         "A thin layer.",
-         1
+         "Exact amounts.",
+         true
         ],
         [
-         " The screen reads from the monitoring service and owns no client data. If the two ever disagree, the service is right.",
-         0
-        ]
-       ],
-       [
-        [
-         "Two locks on every door.",
-         1
-        ],
-        [
-         " What a person may see follows their role, checked once to draw the screen and again on every request it makes. Hiding a button is not security; the server refuses regardless.",
-         0
-        ]
-       ],
-       [
-        [
-         "Intents, not actions.",
-         1
-        ],
-        [
-         " Where the team needs something done, such as a custody operation, the screen records the request, logs it, passes it to the system that owns the action, and says the plain truth: requested, pending approval. Never \"done\".",
-         0
+         " Values in different assets are never added, rounded or stored as floating point.",
+         false
         ]
        ],
        [
         [
          "A log that only grows.",
-         1
+         true
         ],
         [
-         " Every entry is appended; a correction is a new entry. Each day the log is sealed with a fingerprint linked to the day before, so any later change breaks the chain and shows.",
-         0
-        ]
-       ],
-       [
-        [
-         "Scores with their source.",
-         1
-        ],
-        [
-         " Every risk band shows the version of the method that produced it. The screen shows scores and owns none.",
-         0
+         " Every entry is appended; a correction is a new entry, never an edit.",
+         false
         ]
        ]
       ]
      },
      {
+      "t": "p",
+      "x": "Designed and specified, not yet built: permissions per role checked on the server as well as in the screen; requests instead of actions, shown as requested until the owning system confirms; risk scores shown with the version of the method behind them; a daily sealed fingerprint chain on the log; and line-by-line reconciliation, so a period closes with its differences listed."
+     },
+     {
       "t": "h3",
-      "x": "Designed first",
-      "id": "designed-first"
+      "id": "designed-first",
+      "x": "Designed first"
      },
      {
       "t": "p",
-      "x": "I designed the view before building it: a design system in Figma with colour, type and spacing as tokens, in dark and light, and components for tables, charts and status. The code takes every value from those tokens, so the product and the design file cannot drift apart unnoticed."
+      "x": "I designed the suite before building it: a design system in Figma with colour, type and spacing as tokens, in dark and light, and the main screens as a full prototype. The code built so far takes every value from those tokens, and a test refuses any value that does not."
      },
      {
       "t": "p",
-      "x": "Some design rules came from the subject, not from taste. Missing is not zero: unavailable data shows an explicit state, never an empty panel that reads as nothing to report. Numbers never count upward, because a figure that animates is wrong for a moment. There is no sample data anywhere in the product."
+      "x": "Some design rules came from the subject, not from taste. Missing is not zero: unavailable data gets an explicit state, never an empty panel that reads as nothing to report. Numbers do not count upward, because a figure that animates is wrong for a moment. The test environment runs only on labelled synthetic data, never on real clients."
      },
      {
       "t": "p",
@@ -837,14 +875,46 @@
      },
      {
       "t": "p",
-      "x": "Three choices did most of the work. Storing what each vendor said before interpreting it, so every alert traces back to evidence. Saying \"stale\" or \"unavailable\" out loud instead of showing a calm zero. And a screen that can request but never act, over a log that can grow but never change."
+      "x": "Three choices do most of the work. Checking every vendor's signature before reading what it sends. Raising one clear alert when a vendor goes quiet, instead of showing a calm zero. And keeping amounts exact and the log append-only, so what the team acts on can be shown to a regulator."
      },
      {
       "t": "p",
       "x": "The line stays deliberate. Engineering owns the plumbing and the proof. Compliance owns every rule and every decision that follows an alert."
      }
     ]
+   },
+   {
+    "id": "sources",
+    "h": "Sources",
+    "blocks": [
+     {
+      "t": "src",
+      "items": [
+       [
+        "Compliance and Risk Management Rulebook, Rule III.F: Suspicious Transaction Monitoring and Reporting",
+        "VARA",
+        "https://rulebooks.vara.ae/node/145"
+       ],
+       [
+        "The FATF Recommendations, Recommendation 10: Customer due diligence",
+        "FATF",
+        "https://www.fatf-gafi.org/content/dam/fatf-gafi/recommendations/FATF%20Recommendations%202012.pdf.coredownload.inline.pdf"
+       ]
+      ],
+      "note": "Official texts, read on 18 December 2026."
+     }
+    ]
    }
+  ],
+  "meta": [
+   [
+    "Role",
+    "Product and UI design, frontend, backend and integration."
+   ],
+   [
+    "Status",
+    "In development."
+   ]
   ]
  }
 }
