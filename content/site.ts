@@ -51,7 +51,7 @@ export const site: SiteContent = {
       sending: "Sending.", // GAP
       sent: "Thanks. I reply by email within three working days.", // GAP: built from the contact copy
       invalid: "Add your name, a valid email, a message, and tick the consent box.",
-      failed: "Your message was not sent. Try again, or book a call.", // GAP
+      failed: "Your message was not sent. Try again.", // GAP: no "or book a call" while booking is off
     },
     calLink: "max-avit-94mnqq/30min",
   },
