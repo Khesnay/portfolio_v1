@@ -6,6 +6,14 @@ export type { IllustrationKey };
 
 export type Accent = "acid" | "blue" | "lilac";
 
+/** Page accents: the case accents, plus Peach for Contact. */
+export type PageAccent = Accent | "peach";
+
+export type Rgb = [number, number, number];
+
+/** What the background and accent do on one route. */
+export type Scene = { acc: PageAccent; bg: Rgb[]; ang: number };
+
 export type CaseSlug = "travel-rule" | "kyc-kyb" | "compliance-suite";
 
 export type TextRun = { text: string; strong: boolean };

@@ -9,52 +9,33 @@ const fits = async (panel: Locator) => {
 const fill = async (form: Locator) => {
   await form.getByLabel("First name").fill("Ada");
   await form.getByLabel("Last name").fill("Lovelace");
-  await form.getByLabel("Work email").fill("ada@example.com");
+  await form.getByLabel("Email", { exact: true }).fill("ada@example.com");
   await form.getByLabel("What do you need built, and by when?").fill("A small internal tool, by March.");
   await form.getByLabel(/I agree/).check();
 };
 
 for (const [name, path, id] of [["home", "/", "contact-home"], ["contact page", "/contact", "contact-page"]] as const) {
   test.describe(`contact block on ${name}`, () => {
-    test("switches between the form and the calendar, and the panel never clips", async ({ page }) => {
+    test("shows the form only, never loads Cal.com, and the panel never clips", async ({ page }) => {
       const calRequests: string[] = [];
       page.on("request", (r) => { if (/cal\.com/.test(r.url())) calRequests.push(r.url()); });
       await page.goto(path);
       const block = page.locator(`#${id}`);
       await block.scrollIntoViewIfNeeded();
       const panel = block.locator("[data-panel]");
-      const message = block.getByRole("button", { name: "Send a message" }), call = block.getByRole("button", { name: "Book a call" });
-
-      await expect(message).toHaveAttribute("aria-pressed", "true");
-      await expect(call).toHaveAttribute("aria-pressed", "false");
       await expect(block.locator("form")).toBeVisible();
+      await expect(block.getByLabel("Email", { exact: true })).toHaveAttribute("placeholder", "name@firm.com");
+      await expect(block.getByLabel("Email", { exact: true })).toHaveAttribute("autocomplete", "email");
+      // call booking is off for v1: no mode buttons, no call note, no calendar
+      await expect(block.getByRole("button", { name: "Send a message" })).toHaveCount(0);
+      await expect(block.getByRole("button", { name: "Book a call" })).toHaveCount(0);
+      await expect(block.locator(".note, .ctas, iframe, .cal-view")).toHaveCount(0);
       await fits(panel);
-      // the calendar is not loaded until it is asked for
+      // the gap between the two columns of inputs is 24 px
+      await expect(block.locator(".form")).toHaveCSS("column-gap", "24px");
+      await page.waitForTimeout(500);
       expect(calRequests).toEqual([]);
-
-      await call.click();
-      await expect(call).toHaveAttribute("aria-pressed", "true");
-      await expect(message).toHaveAttribute("aria-pressed", "false");
-      await expect(call).toHaveCSS("border-color", "rgb(217, 242, 127)");
-      await expect(block.locator("form")).toBeHidden();
-      await expect(block.locator("form")).toHaveAttribute("inert", "");
-      const frame = block.frameLocator("iframe");
-      await expect(block.locator("iframe")).toBeVisible({ timeout: 20_000 });
-      expect(calRequests.length).toBeGreaterThan(0);
-      await fits(panel);
-
-      // eight months of the calendar: the panel follows the embed's height each time
-      const next = frame.getByTestId("incrementMonth");
-      await expect(next).toBeVisible({ timeout: 20_000 });
-      for (let i = 0; i < 8; i++) {
-        await next.click();
-        await page.waitForTimeout(350);
-        await fits(panel);
-      }
-
-      await message.click();
-      await expect(block.locator("form")).toBeVisible();
-      await fits(panel);
+      expect(await page.locator('script[src*="cal.com"]').count()).toBe(0);
     });
   });
 }

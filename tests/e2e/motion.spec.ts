@@ -12,7 +12,10 @@ test.describe("reduced motion", () => {
       () => [...document.querySelectorAll<HTMLElement>("*")].filter((el) => { const cs = getComputedStyle(el); return cs.animationName !== "none" || parseFloat(cs.transitionDuration) > 0; }).length,
     );
     expect(moving).toBe(0);
-    await expect(page.locator(".art svg circle[r='2.6']")).toHaveCount(0);
+    // the dots are in the illustrations, as in the prototype, but stay invisible and never move
+    const dots = page.locator(".art svg circle[r='2.6']");
+    expect(await dots.count()).toBeGreaterThan(0);
+    expect(await dots.evaluateAll((cs) => cs.filter((c) => (c as SVGCircleElement).style.opacity !== "0" || c.hasAttribute("cx")).length)).toBe(0);
 
     await page.goto("/");
     await expect(page.locator(".hero-card .play")).toHaveText("Play");

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 test.describe("desktop nav", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -55,11 +55,38 @@ test.describe("desktop nav", () => {
       .toBeLessThan(2);
   });
 
+  test("a page that opens already scrolled gets the header backdrop at once", async ({ page }) => {
+    await page.goto("/case-studies/travel-rule#why-it-exists");
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(8);
+    await expect(page.locator(".hdr")).toHaveClass(/scrolled/);
+  });
+
+  test("a new page starts at the top, in its own accent", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => scrollTo(0, 900));
+    await page.getByRole("contentinfo").getByRole("link", { name: "Contact" }).click();
+    await expect(page).toHaveURL(/\/contact$/);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await expect(page.locator("html")).toHaveAttribute("data-acc", "peach");
+  });
+
   test("the mobile menu button is not shown", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
   });
 });
+
+// As in the prototype, the closed sheet is not display:none: it sits above the viewport. On the site it is also inert.
+const sheetClosed = async (sheet: Locator) => {
+  await expect(sheet).not.toHaveClass(/open/);
+  await expect(sheet).toHaveAttribute("inert", "");
+  await expect.poll(() => sheet.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+};
+const sheetOpen = async (sheet: Locator) => {
+  await expect(sheet).toHaveClass(/open/);
+  await expect(sheet).not.toHaveAttribute("inert", "");
+  await expect.poll(() => sheet.evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(0);
+};
 
 for (const width of [1023, 390]) {
   test.describe(`menu sheet at ${width}px`, () => {
@@ -69,11 +96,12 @@ for (const width of [1023, 390]) {
       await page.goto("/contact");
       await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
       const menuBtn = page.getByRole("button", { name: "Menu" });
-      const sheet = page.getByRole("dialog", { name: "Menu" });
-      await expect(sheet).toBeHidden();
+      const sheet = page.locator("#sheet");
+      await sheetClosed(sheet);
       await menuBtn.focus();
       await page.keyboard.press("Enter");
-      await expect(sheet).toBeVisible();
+      await sheetOpen(sheet);
+      await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
       await expect(sheet.getByRole("button", { name: "Close" })).toBeFocused();
 
       // focus stays inside the sheet through a full cycle in both directions
@@ -88,7 +116,7 @@ for (const width of [1023, 390]) {
       }
 
       await page.keyboard.press("Escape");
-      await expect(sheet).toBeHidden();
+      await sheetClosed(sheet);
       await expect(menuBtn).toBeFocused();
       await expect(menuBtn).toHaveAttribute("aria-expanded", "false");
     });
@@ -96,11 +124,12 @@ for (const width of [1023, 390]) {
     test("lists the three cases and navigates", async ({ page }) => {
       await page.goto("/");
       await page.getByRole("button", { name: "Menu" }).click();
-      const sheet = page.getByRole("dialog", { name: "Menu" });
+      const sheet = page.locator("#sheet");
+      await sheetOpen(sheet);
       await expect(sheet.locator("li.sub a")).toHaveText(["Travel Rule", "KYC and KYB", "Compliance suite"]);
       await sheet.getByRole("link", { name: "Compliance suite" }).click();
       await expect(page).toHaveURL(/\/case-studies\/compliance-suite$/);
-      await expect(sheet).toBeHidden();
+      await sheetClosed(sheet);
       await expect(page.locator("html")).toHaveAttribute("data-acc", "lilac");
     });
   });

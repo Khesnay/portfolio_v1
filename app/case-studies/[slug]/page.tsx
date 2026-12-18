@@ -28,7 +28,7 @@ function BlockView({ b, n }: { b: Block; n: number }) {
       return (
         <ul className="rv">
           {b.items.map((runs, i) => (
-            <li key={i}>{runs.map((r, j) => (r.strong ? <strong key={j}>{r.text}</strong> : <span key={j}>{r.text}</span>))}</li>
+            <li key={i}>{runs.map((r, j) => (r.strong ? <strong key={j}>{r.text}</strong> : r.text))}</li>
           ))}
         </ul>
       );
@@ -49,8 +49,8 @@ export default async function CasePage({ params }: Params) {
           <aside className="rail">
             <Split as="h1" text={c.title} />
             <p className="eyebrow">{cases.eyebrow}</p>
-            <Art k={c.hero} instance="rail" className="art rv" />
-            <div className="intro rv">{c.intro.map((p, i) => <p key={i}>{p}</p>)}</div>
+            <Art k={c.hero} instance="rail" className="art rv" />{" "}
+            <div className="intro rv">{c.intro.map((p, i) => <p key={i}>{p}</p>)}</div>{" "}
             <ScrollIndex entries={getToc(c)} label={cases.tocLabel} />
           </aside>
           <article className="article">

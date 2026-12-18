@@ -23,6 +23,15 @@ Pages import from `content/index.ts` and nowhere else, so a CMS can replace the 
 
 `_handoff/` is the design reference (prototype and brief). It is not part of the build and is never served.
 
+## How the prototype is ported
+
+The prototype is the specification. When the site differs from it, the site changes.
+
+- `app/globals.css` is the prototype's `<style>` blocks, verbatim, apart from the three font variables that `next/font` names. A short "site only" section at the end holds the few rules the prototype has no need for (skip link, 404 page, Turnstile holder).
+- `lib/proto.ts` is the prototype's script, ported function by function: `halftone`, the background, `reveal`, `wireDots`, `wireToc`, `mountContact`, `mountFaq`, the nav (tracer, dropdown, menu sheet) and `go()`. Lines that differ carry a comment starting `site:`.
+- The React components only write the markup the prototype's templates write. `components/Route.tsx` runs `go()` on every route change.
+- Call booking is off for v1. `BOOKING` in `content/site.ts` is the switch (the same name as in the prototype); while it is `false` the contact block shows the form only and Cal.com is never loaded.
+
 ## Run it
 
 ```bash
@@ -63,7 +72,7 @@ pnpm test:e2e
 
 - `pnpm test` runs the unit tests (content, validation, the message handler, SVG ids).
 - `pnpm test:e2e` builds the site, serves it with `wrangler dev`, and runs Playwright at 1440, 1024, 768 and 390: navigation, the scroll index, the contact panel, the FAQ, reduced motion, overflow and axe.
-- The calendar test loads the real Cal.com embed, so it needs a network connection.
+- `tests/e2e/parity.spec.ts` is the parity test: it opens `_handoff/prototype/index.html` next to the built site and compares computed styles, element boxes, full-page pixels and behaviour on every route at every width. The prototype loads its fonts from Google Fonts, so this test needs a network connection. Run it alone with `pnpm test:e2e parity`.
 - If Playwright cannot write to its browser cache, prefix both Playwright commands with `PLAYWRIGHT_BROWSERS_PATH=0` to keep the browser inside `node_modules`.
 
 Screenshots of every route next to the prototype are in `docs/screenshots/`. To retake them, run `pnpm preview` in one terminal and this in another:

@@ -43,7 +43,7 @@ export const site: SiteContent = {
     form: {
       firstName: { label: "First name", placeholder: "First name" },
       lastName: { label: "Last name", placeholder: "Last name" },
-      email: { label: "Work email", placeholder: "name@firm.com", hint: "Used only to reply to you." },
+      email: { label: "Email", placeholder: "name@firm.com", hint: "Used only to reply to you." },
       company: { label: "Company (optional)", placeholder: "Company name" },
       message: { label: "What do you need built, and by when?", placeholder: "A few lines on your project and the deadline." },
       consent: "I agree to my details being used to answer this request, as set out in the privacy policy.",
@@ -51,7 +51,7 @@ export const site: SiteContent = {
       sending: "Sending.", // GAP
       sent: "Thanks. I reply by email within three working days.", // GAP: built from the contact copy
       invalid: "Add your name, a valid email, a message, and tick the consent box.",
-      failed: "Your message was not sent. Try again, or book a call.", // GAP
+      failed: "Your message was not sent. Try again.", // GAP: no "or book a call" while booking is off
     },
     calLink: "max-avit-94mnqq/30min",
   },
@@ -74,6 +74,12 @@ export const site: SiteContent = {
   },
 };
 
+/**
+ * Call booking is switched off for v1: the contact block shows the form only, and Cal.com is never loaded.
+ * Set to true to bring back "Send a message" / "Book a call" (BOOKING in the prototype).
+ */
+export const BOOKING: boolean = false;
+
 export const caseSummaries: CaseSummary[] = [
   { slug: "travel-rule", accent: "acid", colour: "#d9f27f", title: "Travel Rule", subtitle: "Travel Rule implementation", summary: "Sending identity data between exchanges across two networks, and refusing to send an incomplete identity.", hero: "tr-hero" },
   { slug: "kyc-kyb", accent: "blue", colour: "#b3ddff", title: "KYC and KYB", subtitle: "Compliance integration", summary: "Connecting a public onboarding form, a verification vendor and the firm's records, with one identifier end to end and erasure that survives a restore.", hero: "kyc-hero" },
@@ -84,12 +90,12 @@ export const caseSummaries: CaseSummary[] = [
 type Rgb = [number, number, number];
 
 /**
- * Background gradient colours, from the prototype. Home and Contact have their own;
- * case studies use their accent's; anything else (the 404 page) uses acid.
+ * Background gradient colours [from, to, tint], from BG in the prototype. Home blends all three accents,
+ * Contact uses the Peach mode, case studies use their accent's, anything else (the 404 page) uses acid.
  */
 export const backgrounds: Record<"home" | "contact" | "acid" | "blue" | "lilac", Rgb[]> = {
   home: [[0.085, 0.105, 0.032], [0.075, 0.045, 0.12], [0.02, 0.12, 0.28]],
-  contact: [[0.031, 0.075, 0.071], [0.02, 0.043, 0.043], [0, 0.3, 0.27]],
+  contact: [[0.086, 0.055, 0.027], [0.051, 0.035, 0.024], [0.095, 0.002, 0.16]],
   acid: [[0.067, 0.078, 0.027], [0.043, 0.047, 0.024], [0.004, 0.239, 0.506]],
   blue: [[0.031, 0.059, 0.09], [0.024, 0.035, 0.051], [0.255, 0.153, 0.012]],
   lilac: [[0.063, 0.043, 0.09], [0.035, 0.027, 0.051], [0, 0.329, 0.204]],
@@ -110,7 +116,7 @@ export const pageMeta: Record<"home" | "travel-rule" | "kyc-kyb" | "compliance-s
   "travel-rule": { title: "Travel Rule implementation | Max", description: "How sender and receiver identity moves with a crypto transfer between providers, why regulators require it, and how I built it for a licensed exchange." },
   "kyc-kyb": { title: "KYC and KYB integration | Max", description: "How I connected an onboarding form, an identity verification service and a regulated exchange's own records, so one client stays one client." },
   "compliance-suite": { title: "Compliance suite | Max", description: "How I joined custody, risk scoring and Travel Rule data into one monitored record for a regulated exchange, with a read-only screen over it." },
-  contact: { title: "Contact | Max", description: "Send a message or book a 30-minute call about software you need built for a regulated crypto or payment firm." },
+  contact: { title: "Contact | Max", description: "Send a message about software you need built for a regulated crypto or payment firm." },
   "not-found": { title: "Page not found | Max", description: "", heading: "Page not found" },
 };
 

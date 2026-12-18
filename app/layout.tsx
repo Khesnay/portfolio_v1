@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { Background } from "@/components/Background";
-import { Effects } from "@/components/Effects";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
-import { getBackgrounds, getCases, getSite } from "@/content";
+import { Route } from "@/components/Route";
+import { getCases, getScenes, getSite } from "@/content";
 import { CF_BEACON_TOKEN, isStaging } from "@/lib/site-env";
 import "./globals.css";
 
@@ -47,21 +46,26 @@ export const viewport: Viewport = { themeColor: "#0f1108", colorScheme: "dark" }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const cases = getCases();
-  const accents = Object.fromEntries(cases.map((c) => [c.slug, c.accent]));
-  const bg = getBackgrounds();
+  const scenes = getScenes();
+  // Sets the page accent before the first paint, so a case study or Contact never opens in Home's accent and then changes.
+  const accents = Object.fromEntries(
+    Object.entries(scenes).filter(([route]) => route !== "*").map(([route, s]) => [route === "home" ? "" : route === "contact" ? "/contact" : `/case-studies/${route}`, s.acc]),
+  );
+  const accentScript = `document.documentElement.dataset.acc=(${JSON.stringify(accents)})[location.pathname.replace(/[/]+$/,"")]||"acid"`;
   return (
-    <html lang="en" data-acc="acid" className={`${sans.variable} ${mono.variable} ${head.variable}`}>
+    <html lang="en" data-acc="acid" className={`${sans.variable} ${mono.variable} ${head.variable}`} suppressHydrationWarning>
       <body>
-        <a className="skip" href="#main">Skip to content</a>
-        <Background colours={bg.colours} angles={bg.angles} accents={accents} />
+        <script dangerouslySetInnerHTML={{ __html: accentScript }} />
+        <a className="skip" href="#app">Skip to content</a>
+        <canvas id="bg" aria-hidden="true"></canvas>
         <Header
           availability={site.availability}
           nav={site.nav}
           cases={cases.map((c) => ({ slug: c.slug, title: c.title, subtitle: c.subtitle, colour: c.colour, href: c.href }))}
         />
-        <main id="main" className="page-in">{children}</main>
+        <main id="app" className="page-in">{children}</main>
         <Footer />
-        <Effects />
+        <Route scenes={scenes} />
         {CF_BEACON_TOKEN ? (
           <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: CF_BEACON_TOKEN })} />
         ) : null}

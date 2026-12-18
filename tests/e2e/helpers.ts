@@ -5,7 +5,7 @@ export const ROUTES = [
   { name: "travel-rule", path: "/case-studies/travel-rule", title: "Travel Rule implementation | Max", accent: "acid" },
   { name: "kyc-kyb", path: "/case-studies/kyc-kyb", title: "KYC and KYB integration | Max", accent: "blue" },
   { name: "compliance-suite", path: "/case-studies/compliance-suite", title: "Compliance suite | Max", accent: "lilac" },
-  { name: "contact", path: "/contact", title: "Contact | Max", accent: "acid" },
+  { name: "contact", path: "/contact", title: "Contact | Max", accent: "peach" },
 ] as const;
 
 export const WIDTHS = [1440, 1024, 768, 390] as const;
@@ -18,7 +18,6 @@ export async function revealAll(page: Page) {
     for (let tries = 0; tries < 400; tries++) {
       const el = pending()[0];
       if (!el) break;
-      // instant: the page scrolls smoothly by default, which would not arrive in time
       el.scrollIntoView({ block: "center", behavior: "instant" });
       await frame();
     }
