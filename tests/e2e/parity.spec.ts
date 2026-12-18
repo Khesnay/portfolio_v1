@@ -137,6 +137,14 @@ test.describe("behaviour matches the prototype", () => {
   });
 
   test("case studies dropdown stays open while the pointer crosses to it, then closes after the grace period", async ({ page }) => {
+    // Corrected: this check measures a 100 ms wait inside the 350 ms grace period. Without a GPU (as on CI) the two shaders
+    // hold up the browser for longer than that, so the menu closes mid-test. The shaders are not under test here, so WebGL is off.
+    await page.addInitScript(() => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+        return /webgl/.test(type) ? null : (get as (...a: unknown[]) => unknown).call(this, type, ...rest);
+      } as typeof get;
+    });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${SITE}/`);
     const link = page.locator(".dd");

@@ -4,7 +4,8 @@ const PORT = 8788;
 
 // Headless Chromium draws WebGL on the CPU, which makes the shader pages very slow.
 // On a Mac the GPU is available, so use it. CI has none, so it gets more time and fewer workers.
-const gpuArgs = process.platform === "darwin" ? ["--use-angle=metal", "--enable-gpu"] : [];
+// NO_GPU=1 gives a Mac the same software rendering as CI, to reproduce a CI-only failure.
+const gpuArgs = process.platform === "darwin" && !process.env.NO_GPU ? ["--use-angle=metal", "--enable-gpu"] : [];
 
 // The tests run against the real thing: the static export served by the Worker in wrangler dev.
 export default defineConfig({
