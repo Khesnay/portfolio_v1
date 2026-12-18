@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0f1108;--ink:#edebe9;--ink2:rgb(237 235 233/.68);--ink3:rgb(237 235 233/.44);--line:rgb(237 235 233/.12);--acc:#d9f27f;--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;--head:Rajdhani,"IBM Plex Sans",sans-serif;--ease:cubic-bezier(.65,0,.35,1);--out:cubic-bezier(.2,.7,.2,1)}
-[data-acc=acid]{--acc:#d9f27f}[data-acc=blue]{--acc:#b3ddff}[data-acc=lilac]{--acc:#b89cf6}
+[data-acc=acid]{--acc:#d9f27f}[data-acc=blue]{--acc:#b3ddff}[data-acc=lilac]{--acc:#b89cf6}[data-acc=peach]{--acc:#fbc084}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:110px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip}
@@ -68,6 +68,7 @@ a:hover>.roll>span+span,.dd.open .roll>span+span{transform:none}
 .dd.open .dd-btn svg{transform:rotate(180deg);color:var(--acc)}
 .dd-menu{position:absolute;top:calc(100% + 22px);left:50%;width:560px;margin-left:-280px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:16px;overflow:hidden;clip-path:inset(0 0 100% 0);visibility:hidden;transition:clip-path .5s var(--ease),visibility 0s linear .5s}
 .dd.open .dd-menu{clip-path:inset(0 0 0 0);visibility:visible;transition:clip-path .5s var(--ease),visibility 0s}
+.dd-menu::before{content:"";position:absolute;left:0;right:0;top:-24px;height:24px}
 .dd-menu a{display:grid;gap:6px;padding:18px;text-decoration:none;color:var(--ink);opacity:0;transform:translateX(-24px);transition:opacity .25s,transform .25s,background-color .3s}
 .dd-menu a+a{border-left:1px solid var(--line)}
 .dd.open .dd-menu a{opacity:1;transform:none;transition:opacity .4s ease calc(.15s + var(--i)*.07s),transform .5s cubic-bezier(.22,1,.36,1) calc(.15s + var(--i)*.07s),background-color .3s}
@@ -173,6 +174,7 @@ main{min-height:100vh}
 @keyframes qspin{from{transform:rotateX(-10deg) rotateY(0deg)}to{transform:rotateX(-10deg) rotateY(360deg)}}
 @media (prefers-reduced-motion:reduce){.qm-in{animation:none;transform:rotateX(-10deg) rotateY(-28deg)}}
 @media(max-width:600px){.qm{height:150px;margin-bottom:16px}.qm-in{transform-origin:50% 50%;scale:.8;translate:0 -20px}}
+
 /* contact block */
 .contact{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);border-radius:16px;overflow:hidden}
 .contact>.l{padding:40px;border-right:1px solid var(--line);display:flex;flex-direction:column}
@@ -183,7 +185,7 @@ main{min-height:100vh}
 .contact .l .note{margin-top:14px;font-size:13px;color:var(--ink3)}
 @media(max-width:1023px){.contact{grid-template-columns:minmax(0,1fr)}.contact>.l{border-right:0;border-bottom:1px solid var(--line);padding:28px}.contact>.r{padding:24px 28px 28px}.contact .ctas{margin-top:24px;padding-top:0}}
 @media(max-width:600px){.contact>.l,.contact>.r{padding:22px}.contact .ctas .btn{flex:1}}
-.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;align-items:start}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;align-items:start}
 .f{display:grid;gap:5px}
 .f.full{grid-column:1/-1}
 .f label{font:500 11px/14px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
@@ -291,8 +293,8 @@ const CASES = [
   { slug: 'travel-rule', acc: 'acid', k: '#d9f27f', title: 'Travel Rule', sub: 'Travel Rule implementation', body: 'Sending identity data between exchanges across two networks, and refusing to send an incomplete identity.', art: 'tr-hero' },
   { slug: 'kyc-kyb', acc: 'blue', k: '#b3ddff', title: 'KYC and KYB', sub: 'Compliance integration', body: "Connecting a public onboarding form, a verification vendor and the firm's records, with one identifier end to end and erasure that survives a restore.", art: 'kyc-hero' },
   { slug: 'compliance-suite', acc: 'lilac', k: '#b89cf6', title: 'Compliance suite', sub: 'Bespoke internal solution', body: 'An internal compliance tool that brings custody, risk and Travel Rule data into one view for the compliance team.', art: 'cs-hero' }];
-// page backgrounds: [from, to, tint]. Home blends all three accents (dark acid to dark lilac, blue glow). Home and Contact have their own; to go back to acid on either, delete its key.
-const BG = { home: [[.085, .105, .032], [.075, .045, .12], [.02, .12, .28]], contact: [[.031, .075, .071], [.020, .043, .043], [0, .30, .27]], acid: [[.067, .078, .027], [.043, .047, .024], [.004, .239, .506]], blue: [[.031, .059, .09], [.024, .035, .051], [.255, .153, .012]], lilac: [[.063, .043, .09], [.035, .027, .051], [0, .329, .204]] };
+// page backgrounds: [from, to, tint]. Home blends all three accents (dark acid to dark lilac, blue glow). Contact uses the Figma Peach mode (accent/page-from, page-to, page-tint). Home and Contact have their own; to go back to acid on either, delete its key.
+const BG = { home: [[.085, .105, .032], [.075, .045, .12], [.02, .12, .28]], contact: [[.086, .055, .027], [.051, .035, .024], [.095, .002, .16]], acid: [[.067, .078, .027], [.043, .047, .024], [.004, .239, .506]], blue: [[.031, .059, .09], [.024, .035, .051], [.255, .153, .012]], lilac: [[.063, .043, .09], [.035, .027, .051], [0, .329, .204]] };
 
 // every inserted SVG gets its own ids, so gradients still resolve when another copy sits on a hidden page
 let uid = 0;
@@ -301,16 +303,18 @@ const words = (s, tag = 'span') => esc(s).split(' ').map((w, i) => `<${tag} clas
 
 const card = c => `<article class="card rv" style="--k:${c.k}"><h3>${esc(c.title)}</h3><p class="sub">${esc(c.sub)}</p><div class="art">${svg(c.art)}</div><p class="body">${esc(c.body)}</p><a class="btn primary" href="#${c.slug}" data-go="${c.slug}">Read the case study</a></article>`;
 
+// call booking is switched off for v1: the contact block shows the form only. Set to true to bring back "Book a call".
+const BOOKING = false;
 const contactBlock = id => `<div class="contact glass rv" id="${id}">
   <div class="l"><h2 data-split>Get in touch.</h2><p>Tell me what you need built and by when. I reply by email within three working days, with a clear next step.</p>
-    <div class="ctas" role="group" aria-label="How to get in touch"><button class="btn" type="button" data-mode="form" aria-pressed="true">Send a message</button><button class="btn" type="button" data-mode="cal" aria-pressed="false">Book a call</button></div>
-    <p class="note">Calls are 30 minutes, on weekdays between 9:00 and 17:00, Barcelona time.</p></div>
+    ${BOOKING ? `<div class="ctas" role="group" aria-label="How to get in touch"><button class="btn" type="button" data-mode="form" aria-pressed="true">Send a message</button><button class="btn" type="button" data-mode="cal" aria-pressed="false">Book a call</button></div>
+    <p class="note">Calls are 30 minutes, on weekdays between 9:00 and 17:00, Barcelona time.</p>` : ''}</div>
   <div class="r" data-panel></div></div>`;
 
 const formHTML = () => { const n = ++uid; return `<form class="form swap" novalidate>
   <div class="f"><label for="fn${n}">First name</label><input id="fn${n}" name="first" autocomplete="given-name" placeholder="First name" required></div>
   <div class="f"><label for="ln${n}">Last name</label><input id="ln${n}" name="last" autocomplete="family-name" placeholder="Last name" required></div>
-  <div class="f"><label for="em${n}">Work email</label><input id="em${n}" name="email" type="email" autocomplete="email" placeholder="name@firm.com" required><small>Used only to reply to you.</small></div>
+  <div class="f"><label for="em${n}">Email</label><input id="em${n}" name="email" type="email" autocomplete="email" placeholder="name@firm.com" required><small>Used only to reply to you.</small></div>
   <div class="f"><label for="co${n}">Company (optional)</label><input id="co${n}" name="company" autocomplete="organization" placeholder="Company name"></div>
   <div class="f full"><label for="ms${n}">What do you need built, and by when?</label><textarea id="ms${n}" name="msg" placeholder="A few lines on your project and the deadline." required></textarea></div>
   <div class="end"><label class="consent"><input type="checkbox" name="consent" required><span>I agree to my details being used to answer this request, as set out in the privacy policy.</span></label><button class="btn primary" type="submit">Send</button></div>
@@ -376,9 +380,9 @@ function mountCal(root) {
 function mountContact(block) {
   const panel = $('[data-panel]', block);
   // both views sit in the same grid cell, so the block keeps the height of the taller one and never resizes on switch
-  panel.innerHTML = formHTML() + calHTML();
-  const views = { form: $('.form', panel), cal: $('.cal', panel) };
-  mountCal(views.cal);
+  panel.innerHTML = formHTML() + (BOOKING ? calHTML() : '');
+  const views = BOOKING ? { form: $('.form', panel), cal: $('.cal', panel) } : { form: $('.form', panel) };
+  if (BOOKING) mountCal(views.cal);
   // the panel takes the height of its tallest view; when that changes (a six-week month, a status line), the height eases instead of jumping
   const fit = () => { const cs = getComputedStyle(panel), pad = cs.boxSizing === 'border-box' ? parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth) : 0; panel.style.height = Math.ceil(Math.max(...Object.values(views).map(v => v.getBoundingClientRect().height)) + pad) + 'px'; };
   panel.style.transition = 'none'; fit(); requestAnimationFrame(() => requestAnimationFrame(() => { panel.style.transition = ''; }));
@@ -581,7 +585,9 @@ nav.addEventListener('pointerleave', () => moveTo(currentLink()));
 const openDD = on => { dd.classList.toggle('open', on); ddBtn.setAttribute('aria-expanded', String(on)); };
 ddBtn.addEventListener('click', () => openDD(!dd.classList.contains('open')));
 dd.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') openDD(true); });
-dd.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') openDD(false); });
+let ddT = 0; // close after a short grace period, so the menu doesn't vanish when the pointer crosses the gap
+dd.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { clearTimeout(ddT); ddT = setTimeout(() => openDD(false), 350); } });
+dd.addEventListener('pointerenter', () => clearTimeout(ddT));
 addEventListener('keydown', e => { if (e.key === 'Escape') { openDD(false); if (!sheet.hidden) closeSheet(); } });
 const menuBtn = $('.menu-btn');
 const openSheet = () => { sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('open')); menuBtn.setAttribute('aria-expanded', 'true'); $('[data-close]', sheet).focus(); };
@@ -597,7 +603,7 @@ function go(route, push = true) {
   const app = $('#app'), c = CASES.find(x => x.slug === route);
   app.innerHTML = c ? casePage(route) : pages[route]();
   app.classList.remove('page-in'); void app.offsetWidth; app.classList.add('page-in');
-  document.documentElement.dataset.acc = c ? c.acc : 'acid';
+  document.documentElement.dataset.acc = c ? c.acc : route === 'contact' ? 'peach' : 'acid';
   bgState.target = c ? BG[c.acc] : (BG[route] || BG.acid); bgState.angTo = BG_ANG[route] ?? BG_ANG.home;
   if (reduce) { bgState.ang = bgState.angTo; bgState.cur = bgState.target.map(x => x.slice()); window.bgRedraw && bgRedraw(); }
   document.title = (c ? c.title + ' · ' : route === 'contact' ? 'Contact · ' : '') + 'Portfolio prototype';
@@ -610,6 +616,7 @@ function go(route, push = true) {
   openDD(false); if (!sheet.hidden) closeSheet();
   requestAnimationFrame(() => moveTo(currentLink()));
 }
+
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-go]'); if (a) { e.preventDefault(); go(a.dataset.go); return; }
   const s = e.target.closest('[data-scroll]'); if (s) { e.preventDefault(); document.getElementById(s.dataset.scroll).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); return; }

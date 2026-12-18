@@ -52,11 +52,11 @@ If a prerequisite is missing (see below), don't stop. Build everything else, mak
 ## Pages and routes
 | Page | Route | Accent |
 |---|---|---|
-| Home | `/` | acid |
+| Home | `/` | acid (background blends all three accents, `BG.home`) |
 | Travel Rule | `/case-studies/travel-rule` | acid |
 | KYC and KYB | `/case-studies/kyc-kyb` | blue |
 | Compliance suite | `/case-studies/compliance-suite` | lilac |
-| Contact | `/contact` | acid |
+| Contact | `/contact` | peach (amber `#fbc084`, Figma Accent mode Peach) |
 | Not found | 404 | acid |
 
 Use real routes, not the prototype's hash routes. "Case studies" in the nav goes to the first case study.
@@ -67,7 +67,7 @@ Use real routes, not the prototype's hash routes. "Case studies" in the nav goes
    - Links: Home, Case studies (with a dropdown listing the three cases) and Contact, plus a "Contact me" button.
    - Hover effects: link text rolls, an underline tracer follows the hovered link, and the dropdown opens with a clip-path reveal and staggered items.
    - Below 1024 px, a full-screen menu sheet with focus trapped while open; Escape closes it.
-2. **Background:** a full-screen WebGL gradient with moving noise and grain, in each page's accent colours (`BG` in the prototype script), easing between pages. Render at reduced resolution, and pause when the tab is hidden.
+2. **Background:** a full-screen WebGL gradient with moving noise and grain, in each page's colours (`BG` in the prototype script: Home and Contact have their own entries), easing between pages. Each page also turns the gradient to its own angle (`BG_ANG`), and the noise drifts evenly in every direction. Render at reduced resolution, and pause when the tab is hidden.
 3. **Home hero:**
    - The halftone chromatic WebGL shader, with a pause button.
    - The dark frosted text panel, with the copy verbatim, kept in the content module.
