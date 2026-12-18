@@ -1,53 +1,53 @@
-# Claude Code session: build portfolio v1 from the approved prototype
+# Claude Code session: build and launch portfolio v1 in one run
 
-## Your role
-You are the engineer building Max's portfolio site, v1, in a new, empty repository. The design is final and approved. It's the prototype in `handoff/prototype/index.html`. Match it, then go to production.
+## How this session runs
+Max wants the site live today. Work through the whole job in one run, without stopping to ask for approval between steps:
 
-The session has four stops. At each one, wait for Max's go-ahead:
-1. **Plan.**
-2. **Build,** ending with a PR.
-3. **Staging.**
-4. **Production.** Max deploys production himself.
+1. Plan.
+2. Build.
+3. Test.
+4. Open the PR.
+5. Deploy staging.
+6. Write the launch report.
+
+Max reviews the report, the PR and staging. He then merges and runs the production deploy himself.
+
+Stop early only if one of these happens:
+- something would cost money;
+- a step would touch anything outside this repo or Max's personal Cloudflare account;
+- a test fails and you can't fix it.
+
+If a prerequisite is missing (see below), don't stop. Build everything else, make the affected feature fail closed, and list the exact fix in the report.
 
 ## Repository
-- **Path:** `/Users/max/Desktop/khsdigital`, cloned from https://github.com/Khesnay/portfolio_v1 (Max's GitHub account `Khesnay`). The handoff is in `_handoff/`: keep that folder out of the build and out of the deployed site.
-- **Stack:** Next.js (App Router), React, TypeScript in strict mode, pnpm.
-- **No CMS in v1.** Content lives in typed files in the repo, and Payload comes later. Build the content layer so a CMS can replace it without rewriting pages: page components read from one `content/` module.
-- **Site name:** this is Max's personal site. Use "Max" as the site name in page titles, the header, the footer and structured data. Do not use his full name anywhere unless Max asks.
-- **Domain:** production runs on https://khsdigital.com. Use it as the base URL for canonical links, the sitemap and Open Graph tags. Staging stays on the `*.workers.dev` URL. The domain's DNS is already on Max's personal Cloudflare account. Max attaches it to the Worker himself, after the production deploy.
-- **Hosting:** Max's personal Cloudflare account, on the free Workers plan. The pages are static, plus one small server endpoint for the contact form. Before you choose how to deploy Next.js on Cloudflare, check the current Cloudflare docs: a static export with Workers static assets and one Worker route, vinext (which Cloudflare now recommends for new Next.js apps), or the OpenNext adapter. Pick the smallest setup that stays within the free plan limits, and explain your choice in the plan.
-- **Budget:** £15 in total. Add nothing paid without Max's written yes. If something needs money, stop and list the options with their costs, each with a source link.
+- **Path:** `/Users/max/Desktop/khsdigital`, cloned from https://github.com/Khesnay/portfolio_v1 (Max's GitHub account `Khesnay`).
+- **Handoff:** in `_handoff/`. It's read-only reference: never ship it, and keep it out of the build. Delete any other `handoff/` folder: it's an older copy.
+- **Stack:**
+  - Next.js (App Router), React, TypeScript in strict mode, pnpm.
+  - No CMS in v1. All content lives in one typed `content/` module that pages read from, so Payload can replace it later.
+- **Site name:**
+  - It's "Max" everywhere: titles, header, footer ("© 2026 Max") and structured data.
+  - Never use Max's full name.
+- **Domain:**
+  - Production is https://khsdigital.com. Its DNS is already on Max's personal Cloudflare account.
+  - Staging is the `*.workers.dev` URL.
+  - Max attaches the custom domain after his production deploy.
+- **Hosting:**
+  - Max's personal Cloudflare account, free Workers plan.
+  - Check the current Cloudflare docs before you choose a deployment method. The options are a static export on Workers static assets with one Worker route for the form, vinext (which Cloudflare now recommends for new Next.js apps), or OpenNext. Pick the smallest setup that stays within the free plan limits, and write your reasons and doc links in the report.
+- **Budget:** £15 in total, and nothing paid without Max's written yes.
 
+## Prerequisites Max does before starting (check each one; never ask for secret values)
+1. **Cloudflare login:** `wrangler login` has been run on this machine. Check with `wrangler whoami`.
+2. **Turnstile:** a Turnstile widget exists for `khsdigital.com` and the staging host. The site key is public and may go in the config. The secret key is not: Max sets it with `wrangler secret put TURNSTILE_SECRET_KEY`.
+3. **Email Routing:** enabled on `khsdigital.com`, with `maximilien_avit@hotmail.com` added and verified as a destination address. Sending to a verified destination address from a Worker's `send_email` binding is free on all plans. Confirm this in the current docs, and use a sender address on `khsdigital.com`.
+4. **Web Analytics:** Cloudflare Web Analytics is enabled for the site. Use the snippet or token Max gives, or Cloudflare's automatic setup on the zone.
 
-## Search and sharing (v1)
-
-Build all of this into v1. The copy below is a draft until Max approves it in the PR; do not change it without asking.
-
-| Route | Title | Description |
-|---|---|---|
-| `/` | Max \| Compliance software for crypto and payment firms | I design and build compliance software for regulated crypto and payment firms, from the first question to production. |
-| `/case-studies/travel-rule` | Travel Rule implementation \| Max | How sender and receiver identity moves with a crypto transfer between providers, why regulators require it, and how I built it for a licensed exchange. |
-| `/case-studies/kyc-kyb` | KYC and KYB integration \| Max | How I connected an onboarding form, an identity verification service and a regulated exchange's own records, so one client stays one client. |
-| `/case-studies/compliance-suite` | Compliance suite \| Max | How I joined custody, risk scoring and Travel Rule data into one monitored record for a regulated exchange, with a read-only screen over it. |
-| `/contact` | Contact \| Max | Send a message or book a 30-minute call about software you need built for a regulated crypto or payment firm. |
-| 404 | Page not found \| Max | none, and `noindex` |
-
-- Canonical URL on every page, built from https://khsdigital.com.
-- `sitemap.xml` and `robots.txt` generated by Next.js. Staging (`*.workers.dev`) sends `noindex` and is left out of the sitemap.
-- Open Graph and Twitter card tags on every page. One 1200x630 image per page, generated at build time: the page title and "Max" on the dark page background, with the page's accent colour as a thin rule. No client names, no screenshots, no gradients on the text.
-- JSON-LD on `/`: a `Person` with name "Max", url https://khsdigital.com, jobTitle "Software engineer", and `sameAs` linking the LinkedIn and GitHub URLs above.
-- Alt text on every case study illustration, describing what the diagram shows. The prototype SVGs have none, so write it and list it in the PR for Max to check.
-- A favicon set (SVG plus a 180px Apple touch icon) from a simple "M" mark in the site type and accent. Show it in the PR.
-- A 404 page in the site style, with links to Home and Contact.
-- Cloudflare Web Analytics, which is cookieless. Do not add any other tracking. In the PR, say whether the Cal.com embed sets cookies.
-- Do not set up Search Console or Bing Webmaster Tools. Max does that after launch.
-
-## Design source
-Copy the handoff folder into the repo as `handoff/`. Treat it as read-only reference, and don't ship it.
-- `prototype/index.html` is the approved site, and the source of truth for layout, motion, copy and behaviour. Open it in a browser and use it.
-- `prototype/content.json` holds the case study text, structured into sections, subheadings, paragraphs, lists and illustrations.
-- `prototype/svg/*.svg` holds the 15 illustrations exported from Figma.
-- The Figma file is `miBtTCv0gfF0x1VI2h0koT`, page "Short site 9 Dec", if you need exact spacing. The prototype wins where they differ.
+## Design source (the prototype wins over everything else)
+- **`_handoff/prototype/index.html`:** the approved site, for layout, motion, copy and behaviour. Open it in a browser and match it.
+- **`_handoff/prototype/content.json`:** the case study text.
+- **`_handoff/prototype/svg/`:** the 15 illustrations.
+- **Figma file `miBtTCv0gfF0x1VI2h0koT`, page "Short site 9 Dec":** use it for exact spacing only. Its annotations describe the motion.
 
 ## Pages and routes
 | Page | Route | Accent |
@@ -57,74 +57,126 @@ Copy the handoff folder into the repo as `handoff/`. Treat it as read-only refer
 | KYC and KYB | `/case-studies/kyc-kyb` | blue |
 | Compliance suite | `/case-studies/compliance-suite` | lilac |
 | Contact | `/contact` | acid |
+| Not found | 404 | acid |
 
-The prototype uses hash routes because it's a single file. Use real routes. "Case studies" in the nav goes to the first case study, as in the prototype.
+Use real routes, not the prototype's hash routes. "Case studies" in the nav goes to the first case study.
 
-## What to carry over exactly
+## Carry over exactly from the prototype
 1. **Header:**
-   - "Available now" chip, nav links Home, Case studies (with a dropdown panel listing the three cases) and Contact, and a "Contact me" button.
-   - Nav links roll their text on hover, and an underline tracer follows the hovered link.
-   - The dropdown opens with a clip-path reveal and staggered items.
-   - Below 1024 px, a full-screen menu sheet opens from the "Menu" button: focus is trapped while it's open and Escape closes it.
-2. **Background:** a full-screen WebGL gradient with moving noise and grain, in each page's accent colours, easing between pages. Use the colour values from the prototype (`BG` in the script). Render at reduced resolution, and pause when the tab is hidden.
+   - The "Available now" chip, with no bar behind the nav.
+   - Links: Home, Case studies (with a dropdown listing the three cases) and Contact, plus a "Contact me" button.
+   - Hover effects: link text rolls, an underline tracer follows the hovered link, and the dropdown opens with a clip-path reveal and staggered items.
+   - Below 1024 px, a full-screen menu sheet with focus trapped while open; Escape closes it.
+2. **Background:** a full-screen WebGL gradient with moving noise and grain, in each page's accent colours (`BG` in the prototype script), easing between pages. Render at reduced resolution, and pause when the tab is hidden.
 3. **Home hero:**
-   - The halftone chromatic WebGL shader behind the hero card, with a pause button.
-   - The dark frosted text panel.
-   - Copy verbatim from the prototype. Max will change the hero copy later, so keep it in the content module.
-4. **Text reveal:** headings reveal word by word (rise, blur to sharp), and paragraphs, cards and illustrations fade up, as each enters the viewport.
+   - The halftone chromatic WebGL shader, with a pause button.
+   - The dark frosted text panel, with the copy verbatim, kept in the content module.
+4. **Reveals:** headings reveal word by word (rise, blur to sharp). Paragraphs, cards and illustrations fade up as each enters the viewport.
 5. **Buttons:**
    - Primary buttons are filled, secondary buttons are outlined.
-   - On hover, only the border colour changes, to the page accent. There's no pressed darkening.
+   - On hover, only the border changes, to the accent. There is no pressed state.
    - Focus-visible shows an accent outline.
-6. **Case cards:** dark tinted frosted cards with an accent border on hover, and a primary "Read the case study" button.
+6. **Case cards:** dark tinted frosted cards, an accent border on hover, and a primary "Read the case study" button.
 7. **Case study pages:**
-   - On desktop, two columns: the left rail is sticky and holds the title, the illustration, the intro and the scroll index.
-   - The scroll index has one bar per section and subsection. The active section gets a long accent bar and its label, and hovering shows all the labels. Clicking scrolls to that section.
+   - On desktop, a sticky left rail holds the title, the illustration, the intro and the scroll index.
+   - The scroll index:
+     - one bar per section and subsection;
+     - the active section shows a 32 px accent bar and its label;
+     - hovering shows every label;
+     - clicking a bar scrolls to that section.
    - Below 1024 px, one column, with no index.
-   - The article is built from `content.json`, with one `<h1>` per page, `<h2>` for sections and `<h3>` for subsections.
-   - "More case studies" at the end shows the two other cases.
-8. **Illustrations:** inline SVG, with travelling dots along connector lines, using the same rule as the prototype for which paths count as connectors. Make every SVG id unique when an illustration appears more than once on a page.
-9. **Contact block** (Home, below the case studies, and the Contact page):
-   - Two columns. The left holds the text and two buttons, "Send a message" and "Book a call", which switch the right column.
-   - "Book a call" shows **Cal.com**, using its inline embed, styled to the dark theme with the page accent. The event is `max-avit-94mnqq/30min` (30 minutes, Cal Video, Europe/Madrid). Give the panel a fixed height so it doesn't resize while the embed loads or when the visitor switches views.
-   - Video calls use Cal Video or another option Max picks. Teams is not possible with his personal Microsoft account.
-   - Load the embed only when "Book a call" is chosen, and keep its script out of the first page load.
-10. **Footer:** as in the prototype. LinkedIn goes to https://www.linkedin.com/in/maximilien-k-avit and GitHub to https://github.com/Khesnay, both opening in a new tab. Privacy is a placeholder until the Privacy page exists.
-11. **Motion:** every animation stops under `prefers-reduced-motion`, and WebGL falls back to a flat background when it isn't available.
+   - The article is built from `content.json`: one `<h1>`, `<h2>` for sections, `<h3>` for subsections.
+   - "More case studies" at the end shows the other two cases.
+8. **Illustrations:**
+   - Inline SVG, with dots travelling along the connectors, using the prototype's rule for which paths count as connectors. Nothing fades in or out.
+   - Make SVG ids unique when an illustration appears more than once on a page.
+9. **Contact page:** the FAQ card first, then the contact block.
+   - **FAQ, left column:** "FAQ" and the short text.
+   - **FAQ, right column:** the five questions verbatim.
+   - **FAQ behaviour:** one item open at a time, and every answer reserves the height of the longest answer, so the card never resizes.
+10. **Contact block** (Home, below the case studies, and the Contact page):
+    - **Layout:** two columns, stacked below 1024 px.
+    - **Left column:**
+      - the text;
+      - "Send a message" and "Book a call", where the selected one has an accent border;
+      - the note about call times.
+    - **Right column:** switches between the form and the calendar.
+    - **Calendar:** the Cal.com inline embed, event `max-avit-94mnqq/30min` (30 minutes, Cal Video, Europe/Madrid), themed dark with the page accent. Load it only when "Book a call" is chosen.
+    - **Height:** the panel height eases over 0.45 s whenever its content changes height, and never jumps or clips.
+    - **Measuring the height:** include the panel's own padding (the prototype's `fit()`), and recalculate on resize.
+11. **Footer:** as in the prototype.
+    - LinkedIn: https://www.linkedin.com/in/maximilien-k-avit.
+    - GitHub: https://github.com/Khesnay.
+    - Both open in a new tab. Privacy is a placeholder link for now.
+12. **Reduced motion and fallback:** `prefers-reduced-motion` stops every animation. Without WebGL, the page falls back to a flat background.
 
 ## Contact form backend
-- The endpoint is `POST /api/message` on the Worker. It accepts first name, last name, email, company (optional), message and consent.
-- **Validation:** validate on the server and fail closed. Reject a missing consent, an invalid email, and over-long fields.
-- **Bot protection:** Cloudflare Turnstile in invisible mode, verified on the server before anything else.
-- **Notification:** email Max at maximilien_avit@hotmail.com. Check the current Cloudflare docs for sending email from a Worker on the free plan, for example Email Routing's send-email binding to a verified address. If no free route works, stop and list the options with their costs.
-- **No storage in v1:** don't store submissions unless Max agrees to a store. If he does, use D1 with an append-only table.
-- **The page:** show the states from the prototype (sending, sent, error). The success text says Max replies within three working days.
+- **Endpoint:** `POST /api/message`. Fields: first name, last name, email, company (optional), message and consent.
+- **Order of checks:**
+  1. Verify Turnstile (invisible mode) on the server, first.
+  2. Validate on the server and fail closed: missing consent, an invalid email or an over-long field is rejected.
+- **Notification:** email `maximilien_avit@hotmail.com` through the `send_email` binding.
+- **Missing setup:** if the Turnstile secret or Email Routing isn't set up, return a clear 503 and show the prototype's error state. Never fake success.
+- **Storage:** store nothing in v1.
+- **States on the page:** sending, sent ("I reply by email within three working days") and error, as in the prototype.
 
-## Tests
-Write the failing test first, do the minimum to pass, then refactor.
-- **Vitest:** the content module (every case has its sections and illustrations, and slugs and accents map correctly), the form validation, and the `/api/message` handler (rejects a bad request, rejects a failed Turnstile check, sends on a valid one, never swallows an error).
-- **Playwright:**
-  - every route at 1440, 768 and 390;
+## Search and sharing (approved, use as written)
+| Route | Title | Description |
+|---|---|---|
+| `/` | Max \| Compliance software for crypto and payment firms | I design and build compliance software for regulated crypto and payment firms, from the first question to production. |
+| `/case-studies/travel-rule` | Travel Rule implementation \| Max | How sender and receiver identity moves with a crypto transfer between providers, why regulators require it, and how I built it for a licensed exchange. |
+| `/case-studies/kyc-kyb` | KYC and KYB integration \| Max | How I connected an onboarding form, an identity verification service and a regulated exchange's own records, so one client stays one client. |
+| `/case-studies/compliance-suite` | Compliance suite \| Max | How I joined custody, risk scoring and Travel Rule data into one monitored record for a regulated exchange, with a read-only screen over it. |
+| `/contact` | Contact \| Max | Send a message or book a 30-minute call about software you need built for a regulated crypto or payment firm. |
+| 404 | Page not found \| Max | none, `noindex` |
+
+- **Indexing:**
+  - A canonical URL on every page, built from https://khsdigital.com.
+  - `sitemap.xml` and `robots.txt`. Staging sends `noindex`.
+- **Social previews:** Open Graph and Twitter cards. One 1200x630 image per page, generated at build time: the page title and "Max" on the dark background, with a thin accent rule. No gradients on the text.
+- **JSON-LD on `/`:** a `Person` with name "Max", url https://khsdigital.com, jobTitle "Software engineer", and `sameAs` set to the LinkedIn and GitHub URLs.
+- **Alt text:** write alt text for every case study illustration, describing what each diagram shows, and list it in the report.
+- **Favicon:** an SVG plus a 180 px Apple touch icon, from a simple "M" in the site type and the acid accent.
+- **404 page:** in the site style, with links to Home and Contact.
+- **Analytics:** Cloudflare Web Analytics only. In the report, say whether the Cal.com embed sets cookies.
+
+## Tests (test first, then the code)
+- **Vitest:**
+  - the content module;
+  - form validation;
+  - the `/api/message` handler: it rejects a bad request, rejects a failed Turnstile check, returns 503 when unconfigured, sends on a valid request, and never swallows an error.
+- **Playwright,** with every route at 1440, 1024, 768 and 390:
   - nav, dropdown and mobile menu, including keyboard and Escape;
   - the scroll index marks the right section;
-  - the contact toggle switches between the form and Cal.com;
+  - the contact toggle works, and the panel never clips: `scrollHeight` equals `clientHeight` in both views, across 8 months of the calendar;
+  - the FAQ card height stays fixed;
   - reduced motion turns animation off;
   - no horizontal overflow;
-  - axe accessibility checks pass.
-- **Screenshots:** take them at three breakpoints and compare them against the prototype opened from `handoff/`, and put them in the PR.
+  - axe checks pass.
+- **Screenshots:** every route at 1440, 768 and 390, next to the same views of the prototype.
 
 ## Rules
-- One task, one branch, one PR. The first branch is `feat/v1`. CI runs lint, type check and tests. Production deploys are manual and done by Max.
-- Fail closed, deny by default, never swallow errors.
-- Never read, print or commit `.env`, `.dev.vars`, keys, tokens or certificates. Secrets go through `wrangler secret`, and Max enters them himself.
-- No AI attribution in commits, code, comments or the PR.
-- Copy is verbatim from the prototype. Don't add or rewrite copy, and list any gaps in the PR.
-- Client work stays anonymised. Add no client names, domains, logos or data.
-- Writing in the UI and the docs: plain, sentence case, no em dashes.
-- Add a short `README.md` covering how to run, test and deploy, and where content lives.
+- **Branch:** one branch, `feat/v1`, and one PR. CI runs lint, type check and tests.
+- **Deploys:** you deploy staging. Production is Max's manual step.
+- **Errors:** fail closed, deny by default, never swallow errors.
+- **Secrets:** never read, print or commit `.env`, `.dev.vars`, keys, tokens or certificates. Secrets go through `wrangler secret`, entered by Max.
+- **Attribution:** no AI attribution in commits, code, comments or the PR.
+- **Copy:**
+  - Copy comes verbatim from the prototype: don't add or rewrite any.
+  - Plain sentence case, no em dashes.
+  - Client work stays anonymised.
+- **README:** add a short one covering how to run, test and deploy, and where content lives.
 
-## Stops
-1. **Plan:** the deployment approach on Cloudflare, with doc links; the email route; the folder structure; the content model; the test list; and anything that costs money. Wait for Max.
-2. **Build:** the PR, with screenshots and a list of open items (hero copy, Privacy page). Wait for Max.
-3. **Staging:** deploy to a staging Worker on Max's account only after his yes, and give him the URL. Wait for Max.
-4. **Production:** give Max the exact commands to deploy. He runs them.
+## When you finish: the launch report (in the PR description)
+1. The staging URL, and the result of a live check of every route on it.
+2. The deployment method, with doc links and the reason for the choice.
+3. Test results, and the screenshot comparison against the prototype.
+4. The alt text for every illustration.
+5. Each prerequisite, marked done or missing. For anything missing, give the exact command or dashboard step.
+6. Production, written as exact commands Max runs in order:
+   1. merge the PR;
+   2. set the secrets (`wrangler secret put ...`);
+   3. deploy production;
+   4. attach `khsdigital.com` to the Worker (dashboard path).
+   5. A 2-minute live check: send a test message, open "Book a call", and view the source for the canonical tag and `noindex`.
+7. Open items for later: the hero copy, the Privacy page, and Search Console.
