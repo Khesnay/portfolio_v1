@@ -1,9 +1,9 @@
-// Site copy, verbatim from the approved prototype unless marked GAP.
-// GAP lines are not in the prototype and are listed in the PR for approval.
-import type { CaseSummary, SiteContent } from "./types";
+// Site copy, verbatim from the approved prototype and the approved search copy.
+// Lines marked GAP are not in either and are listed in the PR for approval.
+import type { CaseSummary, IllustrationKey, PageMeta, SiteContent } from "./types";
 
 export const site: SiteContent = {
-  name: "Maximilien Avit",
+  name: "Max",
   tagline: "Independent software engineer.",
   baseUrl: "https://khsdigital.com",
   availability: "Available now",
@@ -54,7 +54,6 @@ export const site: SiteContent = {
       failed: "Your message was not sent. Try again, or book a call.", // GAP
     },
     calLink: "max-avit-94mnqq/30min",
-    calLoading: "Loading the calendar.", // GAP
   },
   faq: {
     heading: "FAQ",
@@ -68,7 +67,7 @@ export const site: SiteContent = {
     ],
   },
   footer: {
-    copyright: "© 2026 Maximilien Avit",
+    copyright: "© 2026 Max",
     linkedin: { label: "LinkedIn", href: "https://www.linkedin.com/in/maximilien-k-avit" },
     github: { label: "GitHub", href: "https://github.com/Khesnay" },
     privacy: { label: "Privacy", href: "/" }, // placeholder until the Privacy page exists
@@ -82,8 +81,54 @@ export const caseSummaries: CaseSummary[] = [
 ];
 
 /** Background gradient colours per accent, from BG in the prototype script. */
-export const backgrounds: Record<"acid" | "blue" | "lilac", [number, number, number][]> = {
+type Rgb = [number, number, number];
+
+/**
+ * Background gradient colours, from the prototype. Home and Contact have their own;
+ * case studies use their accent's; anything else (the 404 page) uses acid.
+ */
+export const backgrounds: Record<"home" | "contact" | "acid" | "blue" | "lilac", Rgb[]> = {
+  home: [[0.085, 0.105, 0.032], [0.075, 0.045, 0.12], [0.02, 0.12, 0.28]],
+  contact: [[0.031, 0.075, 0.071], [0.02, 0.043, 0.043], [0, 0.3, 0.27]],
   acid: [[0.067, 0.078, 0.027], [0.043, 0.047, 0.024], [0.004, 0.239, 0.506]],
   blue: [[0.031, 0.059, 0.09], [0.024, 0.035, 0.051], [0.255, 0.153, 0.012]],
   lilac: [[0.063, 0.043, 0.09], [0.035, 0.027, 0.051], [0, 0.329, 0.204]],
+};
+
+/** Direction of the gradient per route, in radians. Routes not listed use home's. */
+export const backgroundAngles: Record<string, number> = {
+  home: -2.36,
+  "travel-rule": -0.79,
+  "kyc-kyb": 0.79,
+  "compliance-suite": 2.36,
+  contact: -1.57,
+};
+
+/** Approved titles and descriptions per route (launch brief, "Search and sharing"). */
+export const pageMeta: Record<"home" | "travel-rule" | "kyc-kyb" | "compliance-suite" | "contact" | "not-found", PageMeta> = {
+  home: { title: "Max | Compliance software for crypto and payment firms", description: "I design and build compliance software for regulated crypto and payment firms, from the first question to production." },
+  "travel-rule": { title: "Travel Rule implementation | Max", description: "How sender and receiver identity moves with a crypto transfer between providers, why regulators require it, and how I built it for a licensed exchange." },
+  "kyc-kyb": { title: "KYC and KYB integration | Max", description: "How I connected an onboarding form, an identity verification service and a regulated exchange's own records, so one client stays one client." },
+  "compliance-suite": { title: "Compliance suite | Max", description: "How I joined custody, risk scoring and Travel Rule data into one monitored record for a regulated exchange, with a read-only screen over it." },
+  contact: { title: "Contact | Max", description: "Send a message or book a 30-minute call about software you need built for a regulated crypto or payment firm." },
+  "not-found": { title: "Page not found | Max", description: "", heading: "Page not found" },
+};
+
+/** Alt text for every illustration. Written for v1, listed in the PR for Max to check. */
+export const altText: Record<IllustrationKey, string> = {
+  "tr-hero": "Travel Rule title card, marked R.16, the international standard that sets the rule.",
+  "tr-how": "How the Travel Rule system works: custody hands each transfer to a bridge, which checks the identity register and then routes the data through the protocol node or a hosted network to the counterparty. Every path writes to an audit log.",
+  "tr-three": "The three parts fail on their own: the bridge decides and routes and queues if a part fails, the register maps wallets to identities and nothing is sent without it, and the node talks to other providers. Here the node is down and the bridge is holding.",
+  "tr-refuse": "A transfer whose identity is incomplete, with the address missing, is held and not sent rather than sent with a guess.",
+  "tr-test": "The protocol node joins the test network first, with test certificates, until it is certified, then the main network with production certificates. Test certificates are not reusable on the main network.",
+  "kyc-hero": "A company onboarding case moving through three steps: identify through the registry and directors, assess through screening and owners, then compliance sign-off.",
+  "kyc-same": "One identifier, APL-7Q3K, follows the same person through the website form, the vendor's identity check, the compliance decision and the firm's record: four of four match.",
+  "kyc-company": "A company check in three steps: the registry shows it legally exists, ownership shows who owns and controls it, and each owner and director gets their own identity check.",
+  "kyc-three": "Three parts: the form saves the application before offering the identity step, a service is the only holder of the vendor keys and gives the browser a temporary ticket, and an identifier with no personal data links form, verification, verdict and record.",
+  "kyc-listen": "When the vendor's verdict changes, a signed webhook is the fast path and a scheduled check is the safety net that repairs any drift. Both write to the record, keeping the original, and the browser cannot write to it.",
+  "cs-hero": "Four feeds, custody, risk, Travel Rule and monitoring, joined into one compliance view with one record per transfer.",
+  "cs-sources": "Custody movements, risk scores and Travel Rule state flow into a monitoring service that joins them into one line per client. A read-only compliance view shows open alerts and a stale risk feed, and logs any request the compliance team makes.",
+  "cs-join": "The join: three bought feeds, custody movements, risk scores per address and Travel Rule counterparties, become one picture that only this firm can build, from its own wallets, clients and rules.",
+  "cs-monitor": "The monitoring service in three stages: intake stores each feed raw and verified, the join links wallet to client so three facts make one line, and compliance's own rules raise one alert per event. A stale risk feed raises one outage alert, and dust transfers are set aside and counted.",
+  "cs-view": "The compliance view: the analyst's role is checked on both the screen and the server, a high-risk client shows its score method and source, a custody hold request stays pending until approved, and every action goes to a sealed, append-only log.",
 };

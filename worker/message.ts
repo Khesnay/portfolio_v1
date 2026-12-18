@@ -15,7 +15,7 @@ export type Mailer = {
 
 export type MessageEnv = {
   MAILER: Mailer;
-  TURNSTILE_SECRET: string;
+  TURNSTILE_SECRET_KEY: string;
   MAIL_FROM: string;
   MAIL_TO: string;
 };
@@ -23,7 +23,18 @@ export type MessageEnv = {
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
-const MAX_BODY_BYTES = 16 * 1024;
+const MAX_BODY_BYTES = 32 * 1024;
+
+/** Email Service errors that mean sending is not set up yet, not that this message is bad. */
+const SETUP_ERRORS = new Set(["E_SENDER_NOT_VERIFIED", "E_RECIPIENT_NOT_ALLOWED", "E_RECIPIENT_PLAN_RESTRICTED", "E_SENDER_DOMAIN_NOT_AVAILABLE"]);
+
+const errorCode = (err: unknown): string | undefined => {
+  if (typeof err !== "object" || err === null) return undefined;
+  const code = (err as { code?: unknown }).code;
+  if (typeof code === "string") return code;
+  const message = (err as { message?: unknown }).message;
+  return typeof message === "string" ? /\bE_[A-Z_]+\b/.exec(message)?.[0] : undefined;
+};
 
 const reply = (status: number, body: Record<string, unknown>, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
@@ -64,9 +75,15 @@ export async function handleMessage(request: Request, env: MessageEnv, fetchImpl
   const origin = request.headers.get("origin");
   if (!origin || origin !== new URL(request.url).origin) return reply(403, { ok: false, error: "forbidden" });
 
-  if (!env.TURNSTILE_SECRET || !env.MAIL_FROM || !env.MAIL_TO) {
-    console.error("message handler is missing configuration");
-    return reply(500, { ok: false, error: "not_configured" });
+  // Fail closed with a clear 503 until Turnstile and email are set up. Never fake success.
+  if (!env.TURNSTILE_SECRET_KEY || !env.MAILER || !env.MAIL_FROM || !env.MAIL_TO) {
+    console.error("message handler is missing configuration", {
+      turnstileSecret: Boolean(env.TURNSTILE_SECRET_KEY),
+      mailer: Boolean(env.MAILER),
+      from: Boolean(env.MAIL_FROM),
+      to: Boolean(env.MAIL_TO),
+    });
+    return reply(503, { ok: false, error: "not_configured" });
   }
 
   const body = await readJson(request);
@@ -77,7 +94,7 @@ export async function handleMessage(request: Request, env: MessageEnv, fetchImpl
 
   let human: boolean;
   try {
-    human = await turnstilePasses(token, env.TURNSTILE_SECRET, request.headers.get("cf-connecting-ip"), fetchImpl);
+    human = await turnstilePasses(token, env.TURNSTILE_SECRET_KEY, request.headers.get("cf-connecting-ip"), fetchImpl);
   } catch (err) {
     console.error("turnstile verification unavailable", err);
     return reply(503, { ok: false, error: "turnstile_unavailable" });
@@ -98,6 +115,11 @@ export async function handleMessage(request: Request, env: MessageEnv, fetchImpl
       text: [`From: ${name} <${m.email}>`, `Company: ${m.company || "(none)"}`, "", m.message, "", "Consent given to use these details to answer this request."].join("\n"),
     });
   } catch (err) {
+    const code = errorCode(err);
+    if (code && SETUP_ERRORS.has(code)) {
+      console.error("email sending is not set up", code);
+      return reply(503, { ok: false, error: "email_not_configured" });
+    }
     console.error("sending the message failed", err);
     return reply(502, { ok: false, error: "send_failed" });
   }

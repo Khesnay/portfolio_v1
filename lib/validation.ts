@@ -15,13 +15,13 @@ export type FieldName = keyof MessageFields;
 export type Result<T> = { ok: true; value: T } | { ok: false; errors: string[] };
 
 // Maximum length, in characters, of each field after trimming.
-// TODO(human): set the limit for each field.
+// Email follows the 254-character limit for a forward path (RFC 5321).
 export const LIMITS = {
-  firstName: 0,
-  lastName: 0,
-  email: 0,
-  company: 0,
-  message: 0,
+  firstName: 80,
+  lastName: 80,
+  email: 254,
+  company: 120,
+  message: 5000,
 } as const satisfies Record<Exclude<FieldName, "consent">, number>;
 
 /** Turnstile tokens are at most 2,048 characters. */
@@ -29,10 +29,8 @@ const TOKEN_MAX = 2048;
 
 const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 // Carriage returns, line feeds and other control characters never belong in a one-line field.
-// eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/;
 // The message may hold line breaks and tabs, but no other control characters.
-// eslint-disable-next-line no-control-regex
 const CONTROL_EXCEPT_NEWLINES = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);

@@ -31,7 +31,7 @@ let error: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   send = vi.fn(async () => ({ messageId: "m1" }));
-  env = { MAILER: { send } as unknown as MessageEnv["MAILER"], TURNSTILE_SECRET: "secret", MAIL_FROM: "website@khsdigital.com", MAIL_TO: "max@example.com" };
+  env = { MAILER: { send } as unknown as MessageEnv["MAILER"], TURNSTILE_SECRET_KEY: "secret", MAIL_FROM: "website@khsdigital.com", MAIL_TO: "max@example.com" };
   error = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
@@ -62,10 +62,11 @@ describe("POST /api/message", () => {
     expect(r.status).toBe(413);
   });
 
-  it("fails closed when the Turnstile secret is missing", async () => {
+  it("returns 503 when the Turnstile secret is missing", async () => {
     const verify = siteverify({ success: true });
-    const r = await handleMessage(req(), { ...env, TURNSTILE_SECRET: "" }, verify);
-    expect(r.status).toBe(500);
+    const r = await handleMessage(req(), { ...env, TURNSTILE_SECRET_KEY: "" }, verify);
+    expect(r.status).toBe(503);
+    expect(await json(r)).toEqual({ ok: false, error: "not_configured" });
     expect(verify).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalled();
@@ -122,8 +123,25 @@ describe("POST /api/message", () => {
     expect(mail.text).toContain("Analytical Engines");
   });
 
+  it("returns 503 when the email binding is missing", async () => {
+    const r = await handleMessage(req(), { ...env, MAILER: undefined as unknown as MessageEnv["MAILER"] }, siteverify({ success: true }));
+    expect(r.status).toBe(503);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it.each(["E_SENDER_NOT_VERIFIED", "E_RECIPIENT_NOT_ALLOWED", "E_RECIPIENT_PLAN_RESTRICTED", "E_SENDER_DOMAIN_NOT_AVAILABLE"])(
+    "returns 503 when email is not set up (%s)",
+    async (code) => {
+      send.mockRejectedValueOnce(Object.assign(new Error(code), { code }));
+      const r = await handleMessage(req(), env, siteverify({ success: true }));
+      expect(r.status).toBe(503);
+      expect(await json(r)).toEqual({ ok: false, error: "email_not_configured" });
+      expect(error).toHaveBeenCalled();
+    },
+  );
+
   it("never swallows a send failure", async () => {
-    send.mockRejectedValueOnce(Object.assign(new Error("E_RECIPIENT_NOT_ALLOWED"), { code: "E_RECIPIENT_NOT_ALLOWED" }));
+    send.mockRejectedValueOnce(new Error("connection reset"));
     const r = await handleMessage(req(), env, siteverify({ success: true }));
     expect(r.status).toBe(502);
     expect(await json(r)).toEqual({ ok: false, error: "send_failed" });

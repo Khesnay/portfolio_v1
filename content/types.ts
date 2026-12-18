@@ -37,6 +37,8 @@ export type TocEntry = { id: string; label: string; level: 2 | 3 };
 
 export type FaqItem = { question: string; answer: string };
 
+export type PageMeta = { title: string; description: string; heading?: string };
+
 export type NavLink = { label: string; href: string };
 
 export type SiteContent = {
@@ -68,7 +70,6 @@ export type SiteContent = {
       failed: string;
     };
     calLink: string;
-    calLoading: string;
   };
   faq: { heading: string; body: string; items: FaqItem[] };
   footer: { copyright: string; linkedin: NavLink; github: NavLink; privacy: NavLink };

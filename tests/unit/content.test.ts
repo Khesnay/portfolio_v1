@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCase, getCases, getOtherCases, getSite, getToc, accentFor, getIllustration } from "@/content";
+import { getCase, getCases, getOtherCases, getSite, getToc, accentFor, getIllustration, getAltText, getPageMeta } from "@/content";
 import { illustrationKeys } from "@/content/illustrations";
 
 const expected = {
@@ -73,6 +73,23 @@ describe("content module", () => {
   it("keeps copy free of em dashes and client names", () => {
     const all = JSON.stringify({ site: getSite(), cases: getCases() });
     expect(all).not.toContain("\u2014");
+  });
+
+  it("calls the site Max and never uses the full name", () => {
+    expect(getSite().name).toBe("Max");
+    expect(getSite().footer.copyright).toBe("\u00a9 2026 Max");
+    const all = JSON.stringify({ site: getSite(), cases: getCases(), meta: ["home", "contact"].map((p) => getPageMeta(p as "home")) });
+    expect(all).not.toMatch(/Maximilien|Avit/);
+  });
+
+  it("has alt text for every illustration", () => {
+    for (const key of illustrationKeys) expect(getAltText(key).length, key).toBeGreaterThan(20);
+  });
+
+  it("has the approved title and description for every page", () => {
+    expect(getPageMeta("home").title).toBe("Max | Compliance software for crypto and payment firms");
+    for (const c of getCases()) expect(getPageMeta(c.slug).title).toMatch(/ \| Max$/);
+    expect(getPageMeta("not-found").title).toBe("Page not found | Max");
   });
 
   it("uses the production domain as the base URL", () => {

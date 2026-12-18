@@ -2,7 +2,7 @@
 // (for example Payload) and the pages stay as they are.
 import { caseBodies } from "./case-studies";
 import { illustrations, type IllustrationKey } from "./illustrations";
-import { backgrounds, caseSummaries, site } from "./site";
+import { altText, backgroundAngles, backgrounds, caseSummaries, pageMeta, site } from "./site";
 import type { Accent, CaseSlug, CaseStudy, SiteContent, TocEntry } from "./types";
 
 export type * from "./types";
@@ -25,7 +25,11 @@ export const getOtherCases = (slug: CaseSlug): CaseStudy[] => cases.filter((c) =
 
 export const getIllustration = (key: IllustrationKey): string => illustrations[key];
 
-export const getBackground = (accent: Accent) => backgrounds[accent];
+export const getAltText = (key: IllustrationKey): string => altText[key];
+
+export const getPageMeta = (page: keyof typeof pageMeta) => pageMeta[page];
+
+export const getBackgrounds = () => ({ colours: backgrounds, angles: backgroundAngles });
 
 export const getToc = (c: CaseStudy): TocEntry[] =>
   c.sections.flatMap((s) => [
