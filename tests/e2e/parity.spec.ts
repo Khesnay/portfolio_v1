@@ -74,6 +74,8 @@ async function settle(page: Page) {
     const fit = (window as unknown as { fitSvgText?: (svg: Element) => void }).fitSvgText;
     if (fit && location.protocol === "file:") document.querySelectorAll(".art svg").forEach(fit);
   });
+  // the site fits its labels again in the frame after a resize
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.waitForTimeout(300);
 }
 

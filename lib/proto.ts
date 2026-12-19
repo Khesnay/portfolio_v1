@@ -164,6 +164,8 @@ export function growArt(svg: GrownSvg) {
     host.insertBefore(g, kids[0]!); kids.forEach((k) => g!.appendChild(k)); svg._wrap = g;
   }
   g.removeAttribute("transform"); delete svg.dataset.grow;
+  // site: on a second measure the labels may already be shrunk; the prototype measures them at their own size, and fitSvgText() follows
+  svg.querySelectorAll<SVGTSpanElement>("tspan").forEach((t) => { t.style.fontSize = ""; });
   // site: on a second measure the travelling dots are already in the group; one that has not moved yet sits at 0,0 and is left out
   const dots = [...g.querySelectorAll<SVGCircleElement>("circle")].filter((d) => dotEls.has(d));
   dots.forEach((d) => { d.style.display = "none"; });
@@ -332,7 +334,8 @@ export function go(route: string, scenes: Scenes, { top = true, wire = true } = 
     reveal(app); wireDots(app); wireToc(app);
     arts.forEach(fitSvgText);
     // site: the drawings and their labels are measured again once the web fonts are in, and the side column with them
-    document.fonts?.ready.then(() => { if (arts[0]?.isConnected) { arts.forEach(growArt); arts.forEach(fitSvgText); } fitRail(); }).catch(() => {});
+    // (the column first: it sets the size its illustration is drawn at, and where text is hinted a label's length depends on that size)
+    document.fonts?.ready.then(() => { fitRail(); if (arts[0]?.isConnected) { arts.forEach(growArt); arts.forEach(fitSvgText); } }).catch(() => {});
     $$(".contact:not(.book)", app).forEach(mountContact); mountBook(app, pageCleanups); mountFaq(app);
     $$<HTMLCanvasElement>("#ht, canvas.ht", app).forEach((c) => htStops.push(halftone(c)));
   }
@@ -346,7 +349,10 @@ export function start(scenes: Scenes, route: string) {
   const stopBg = background(sceneOf(scenes, route));
   const stopNav = wireNav();
   const stopLang = wireLang();
-  addEventListener("resize", fitRail);
+  // site: after a resize the diagrams are drawn at another size, so their labels are fitted again, once per frame
+  let refit = 0;
+  const onResize = () => { fitRail(); cancelAnimationFrame(refit); refit = requestAnimationFrame(() => $$<SVGSVGElement>(".art svg").forEach(fitSvgText)); };
+  addEventListener("resize", onResize);
   const onScroll = () => { spy?.(); $(".hdr")?.classList.toggle("scrolled", scrollY > 8); };
   addEventListener("scroll", onScroll, { passive: true });
   const onClick = (e: MouseEvent) => {
@@ -355,5 +361,5 @@ export function start(scenes: Scenes, route: string) {
   };
   document.addEventListener("click", onClick);
   if (!reduce) dotsRaf = requestAnimationFrame(dotsTick);
-  return () => { stopBg(); stopNav(); stopLang(); removeEventListener("resize", fitRail); removeEventListener("scroll", onScroll); document.removeEventListener("click", onClick); cancelAnimationFrame(dotsRaf); lastT = null; };
+  return () => { stopBg(); stopNav(); stopLang(); removeEventListener("resize", onResize); cancelAnimationFrame(refit); removeEventListener("scroll", onScroll); document.removeEventListener("click", onClick); cancelAnimationFrame(dotsRaf); lastT = null; };
 }
