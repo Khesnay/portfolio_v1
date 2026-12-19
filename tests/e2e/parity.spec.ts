@@ -9,7 +9,9 @@ import { pathToFileURL } from "node:url";
 import { LANGS, local, noWebGL, stubTurnstile, type Lang } from "./helpers";
 
 const SITE = process.env.SITE_URL ?? "http://localhost:8788";
-const PROTO = pathToFileURL(path.resolve(import.meta.dirname, "../../_handoff/prototype/index.html")).href;
+// PARITY_PROTOTYPE points the comparison at another copy of the prototype, for example the committed one while the
+// working copy in _handoff/ is being edited.
+const PROTO = pathToFileURL(process.env.PARITY_PROTOTYPE ?? path.resolve(import.meta.dirname, "../../_handoff/prototype/index.html")).href;
 
 // "not-found" is the prototype's 404 page; on the site it is what any unknown address gets.
 const ROUTES: { hash: string; path: string; acc: string }[] = [
@@ -43,6 +45,16 @@ async function settle(page: Page) {
     window.scrollTo(0, 0);
   });
   await page.evaluate(() => document.fonts.ready);
+  // The prototype measures two things once, at render, with whichever font is active at that moment: the fitted size of
+  // its diagram labels, and the height its FAQ reserves for the longest answer. If its web fonts have not arrived yet it
+  // measures the fallback font, and where that font is wider (Linux) the numbers are wrong for the page as it ends up.
+  // With the fonts in, its own code is run again: a resize makes it re-measure the FAQ and the side column, and its
+  // fitSvgText is called on each diagram. The site re-measures by itself when fonts load, so both are read settled.
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("resize"));
+    const fit = (window as unknown as { fitSvgText?: (svg: Element) => void }).fitSvgText;
+    if (fit && location.protocol === "file:") document.querySelectorAll(".art svg").forEach(fit);
+  });
   await page.waitForTimeout(300);
 }
 
