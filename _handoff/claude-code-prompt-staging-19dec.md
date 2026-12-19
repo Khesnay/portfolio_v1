@@ -36,9 +36,11 @@ A "Book a call" section on Contact, 24 px below the contact form, as in the prot
 
 Cal.com is the engine and never appears to the visitor. No Cal.com embed or script on the site.
 - **Server routes (Worker):**
-  - `GET /api/slots`: returns free 15-minute slots for the next five working days from Cal.com's API v2 slots endpoint, for Max's 15-minute event type. Cache for 60 seconds at most.
+  - `GET /api/slots`: returns free 30-minute slots for the next five working days from Cal.com's API v2 slots endpoint, for Max's 30-minute event type (slug `30min`). Cache for 60 seconds at most.
   - `POST /api/book`: verifies Turnstile first, validates name, email and the chosen start time (it must be one of the slots just offered), then creates the booking through Cal.com's API v2 with the visitor's time zone and language. Fail closed.
 - Check Cal.com's current API documentation for the exact endpoints, the `cal-api-version` header and the booking fields before writing the calls.
+- **Event type:** id `8339790`, slug `30min`, 30 minutes, Cal Video, 120 minutes' minimum notice (checked on 19 Dec). Keep the id in configuration (`CAL_EVENT_TYPE_ID`), and take the slot length and notice from Cal.com's answer rather than hard-coding them.
+- **Booking fields:** name, email, the visitor's time zone and language, and the optional note in the booking's notes field. No guests, no phone number.
 - **Secret:** the Cal.com API key is a Worker secret, `CAL_API_KEY`. Max enters it himself with wrangler. Never print it, log it or commit it. The event type is identified in configuration, not in code.
 - **Missing setup:** without the key, both routes return a clear 503 and the section shows an error state with a pointer to the message form. Never fake a booking.
 - **Stored and logged:** nothing about the visitor.
