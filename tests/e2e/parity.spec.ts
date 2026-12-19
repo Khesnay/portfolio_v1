@@ -2,14 +2,16 @@
 // It opens the prototype (_handoff/prototype/index.html) and the built site side by side,
 // at the same viewport and in the same language, and compares computed styles, positions, behaviour and pixels.
 // Copied from _handoff/parity/parity.spec.ts and extended. Run with: pnpm test:e2e parity
-import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
+import { test, expect, type Browser, type Locator, type Page, type TestInfo } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { LANGS, local, noWebGL, stubTurnstile, type Lang } from "./helpers";
 
 const SITE = process.env.SITE_URL ?? "http://localhost:8788";
-const PROTO = pathToFileURL(path.resolve(import.meta.dirname, "../../_handoff/prototype/index.html")).href;
+// PARITY_PROTOTYPE points the comparison at another copy of the prototype, for example the committed one while the
+// working copy in _handoff/ is being edited.
+const PROTO = pathToFileURL(process.env.PARITY_PROTOTYPE ?? path.resolve(import.meta.dirname, "../../_handoff/prototype/index.html")).href;
 
 // "not-found" is the prototype's 404 page; on the site it is what any unknown address gets.
 const ROUTES: { hash: string; path: string; acc: string }[] = [
@@ -43,6 +45,16 @@ async function settle(page: Page) {
     window.scrollTo(0, 0);
   });
   await page.evaluate(() => document.fonts.ready);
+  // The prototype measures two things once, at render, with whichever font is active at that moment: the fitted size of
+  // its diagram labels, and the height its FAQ reserves for the longest answer. If its web fonts have not arrived yet it
+  // measures the fallback font, and where that font is wider (Linux) the numbers are wrong for the page as it ends up.
+  // With the fonts in, its own code is run again: a resize makes it re-measure the FAQ and the side column, and its
+  // fitSvgText is called on each diagram. The site re-measures by itself when fonts load, so both are read settled.
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("resize"));
+    const fit = (window as unknown as { fitSvgText?: (svg: Element) => void }).fitSvgText;
+    if (fit && location.protocol === "file:") document.querySelectorAll(".art svg").forEach(fit);
+  });
   await page.waitForTimeout(300);
 }
 
@@ -89,6 +101,28 @@ async function both(browser: Browser, vp: { width: number; height: number }, lan
   await site.goto(`${SITE}${local(lang, r.path)}`);
   if (r.hash === "contact") await site.locator("[data-book] .bk-day").first().waitFor();
   return { ctx, proto, site, days };
+}
+
+/**
+ * The pointer leaves an open menu: it must still be open 300 ms later and closed 400 ms later (the grace period is 350 ms).
+ * The page's timers are held and moved forward by hand, so the check counts milliseconds on the page's own clock and
+ * does not race a slow machine. The page must have had page.clock.install() before it loaded.
+ * The pointer is first settled inside the panel once its wipe has ended: while the panel is still clipped, a point on
+ * it is not "inside" yet, and the grace period would start early.
+ */
+async function leavesAfterGrace(page: Page, menu: Locator, panel: Locator, message?: string) {
+  await expect.poll(() => panel.evaluate((el) => getComputedStyle(el).clipPath), { message }).toMatch(/^inset\(0(px)?( 0(px)?)*\)$/);
+  const box = (await panel.boundingBox())!;
+  await page.mouse.move(box.x + 30, box.y + 24);
+  await page.mouse.move(box.x + 32, box.y + 26);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 20);
+  await expect(menu, message).toHaveClass(/open/);
+  await page.mouse.move(10, 500);
+  await page.clock.runFor(300);
+  await expect(menu, message).toHaveClass(/open/);
+  await page.clock.runFor(100);
+  await expect(menu, message).not.toHaveClass(/open/);
+  await page.clock.resume();
 }
 
 /** Compares the two pages as they stand: every element's box and styles, the diagram labels, then the pixels. */
@@ -227,9 +261,11 @@ test.describe("behaviour matches the prototype", () => {
   });
 
   test("case studies dropdown stays open while the pointer crosses to it, then closes after the grace period", async ({ page }) => {
-    // Corrected: this check measures a 100 ms wait inside the 350 ms grace period. Without a GPU (as on CI) the two shaders
-    // hold up the browser for longer than that, so the menu closes mid-test. The shaders are not under test here, so WebGL is off.
+    // Corrected: the shaders are not under test here and are slow to draw without a GPU (as on CI), so WebGL is off.
+    // Corrected again: the grace period is counted on the page's own clock (leavesAfterGrace), not against real time,
+    // which a busy runner overran even with WebGL off.
     await noWebGL(page);
+    await page.clock.install();
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${SITE}/`);
     const link = page.locator(".dd");
@@ -241,28 +277,23 @@ test.describe("behaviour matches the prototype", () => {
     await expect(page.locator(".dd")).toHaveClass(/open/);
     await page.mouse.move(box.x + 40, box.y + 40);
     await expect(page.locator(".dd")).toHaveClass(/open/);
-    await page.mouse.move(10, 500);
-    await page.waitForTimeout(100);
-    await expect(page.locator(".dd")).toHaveClass(/open/);
-    await page.waitForTimeout(400);
-    await expect(page.locator(".dd")).not.toHaveClass(/open/);
+    await leavesAfterGrace(page, page.locator(".dd"), page.locator(".dd-menu"));
   });
 
   test("language menu opens like the case studies menu: stays open across the gap, then closes after the same grace period", async ({ page }) => {
     await noWebGL(page);
+    await page.clock.install();
     await page.setViewportSize({ width: 1440, height: 900 });
     for (const target of [PROTO, `${SITE}/`]) {
       await page.goto(target);
       await page.locator(".lang-btn").hover();
       await expect(page.locator(".lang")).toHaveClass(/open/);
+      // across the gap between the button and the panel, once the panel's wipe has ended (a clipped panel is not under the pointer yet)
+      await expect.poll(() => page.locator(".lang-menu").evaluate((el) => getComputedStyle(el).clipPath), { message: target }).toMatch(/^inset\(0(px)?( 0(px)?)*\)$/);
       const box = (await page.locator(".lang-menu").boundingBox())!;
-      await page.mouse.move(box.x + box.width / 2, box.y + 20);
-      await expect(page.locator(".lang")).toHaveClass(/open/);
-      await page.mouse.move(10, 500);
-      await page.waitForTimeout(100);
+      await page.mouse.move(box.x + box.width / 2, box.y - 10);
       await expect(page.locator(".lang"), target).toHaveClass(/open/);
-      await page.waitForTimeout(400);
-      await expect(page.locator(".lang"), target).not.toHaveClass(/open/);
+      await leavesAfterGrace(page, page.locator(".lang"), page.locator(".lang-menu"), target);
       // while the case studies menu is open, the underline stays under "Case studies"
       await page.locator(".dd-link").hover();
       await expect(page.locator(".dd")).toHaveClass(/open/);

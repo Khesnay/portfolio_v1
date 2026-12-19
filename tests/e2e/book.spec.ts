@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { SLOT_DAYS, WIDTHS, stubSlots, stubTurnstile } from "./helpers";
+import { SLOT_DAYS, WIDTHS, noWebGL, stubSlots, stubTurnstile } from "./helpers";
 
 // The visitor is in Barcelona's time zone here, so the times read as the calendar's own.
 test.use({ timezoneId: "Europe/Madrid" });
@@ -7,7 +7,7 @@ test.use({ timezoneId: "Europe/Madrid" });
 const host = (page: Page) => page.locator("#book [data-book]");
 /** The panel's height follows its content, with its padding, once the easing has ended. */
 const fits = async (page: Page) =>
-  expect.poll(() => host(page).evaluate((el) => { const cs = getComputedStyle(el), v = el.firstElementChild!; return el.getBoundingClientRect().height - Math.ceil(v.getBoundingClientRect().height + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)); }), { timeout: 5000 }).toBe(0);
+  expect.poll(() => host(page).evaluate((el) => { const cs = getComputedStyle(el), v = el.firstElementChild!; return el.getBoundingClientRect().height - Math.ceil(v.getBoundingClientRect().height + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)); }), { timeout: 15_000 }).toBe(0);
 
 async function open(page: Page, path = "/contact") {
   await page.goto(path);
@@ -76,6 +76,9 @@ test.describe("Book a call", () => {
 
   for (const width of WIDTHS) {
     test(`the panel's height eases between the three steps at ${width}px`, async ({ page }) => {
+      // The easing is a CSS transition, which needs the browser to draw frames. Without a GPU (as on CI) the WebGL
+      // background takes them all and the panel's height does not move for seconds; it is not under test here.
+      await noWebGL(page);
       await page.setViewportSize({ width, height: 900 });
       await stubSlots(page);
       await stubTurnstile(page);

@@ -132,7 +132,7 @@ pnpm deploy:production
 
 The custom domain is attached once in the Cloudflare dashboard: Workers & Pages, `khsdigital`, Settings, Domains & Routes, Add, Custom domain, `khsdigital.com`.
 
-CI (`.github/workflows/ci.yml`) runs lint, type check, unit tests and the Playwright suite on every pull request. It does not deploy.
+CI (`.github/workflows/ci.yml`) runs on every pull request, as six jobs at the same time: lint, type check and unit tests; the Playwright suite in four equal parts; and the timing checks on their own. It does not deploy.
 
 ## Icons and social images
 
