@@ -128,7 +128,8 @@ test.describe("side column", () => {
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => document.activeElement?.closest(".toc") !== null && document.activeElement!.matches(":focus-visible"))).toBe(true);
     await expect.poll(async () => (await measure()).height).toBeGreaterThanOrEqual(rows * 22);
-    expect(Math.abs((await measure()).bottom - packed.bottom)).toBeLessThan(0.5);
+    // (polled, as above: the easing may still be in its last frames)
+    await expect.poll(async () => Math.abs((await measure()).bottom - packed.bottom)).toBeLessThan(0.5);
   });
 
   for (const width of [900, 390]) {
