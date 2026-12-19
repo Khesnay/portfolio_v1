@@ -6,7 +6,7 @@ test.describe("case study at desktop", () => {
   test("uses one h1, h2 for sections and h3 for subsections", async ({ page }) => {
     await page.goto("/case-studies/travel-rule");
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator(".article h2")).toHaveCount(4);
+    await expect(page.locator(".article h2")).toHaveText(["Travel Rule 101", "Why it exists", "How I built it", "What to take from it", "Sources"]);
     await expect(page.locator(".article h3")).toHaveCount(5);
     await expect(page.locator(".rail")).toHaveCSS("position", "sticky");
   });
@@ -14,9 +14,9 @@ test.describe("case study at desktop", () => {
   test("the scroll index has a bar per section and subsection and marks the one in view", async ({ page }) => {
     await page.goto("/case-studies/travel-rule");
     const toc = page.getByRole("navigation", { name: "On this page" });
-    await expect(toc.locator("a")).toHaveCount(9);
+    await expect(toc.locator("a")).toHaveCount(10);
     await expect(toc.locator("a.on")).toHaveCount(1);
-    await expect(toc.locator("a.on")).toHaveText("What the Travel Rule is");
+    await expect(toc.locator("a.on")).toHaveText("Travel Rule 101");
 
     for (const id of ["why-it-exists", "refuse-rather-than-guess", "what-to-take-from-it"]) {
       await page.evaluate((target) => {
@@ -60,6 +60,79 @@ test.describe("case study at desktop", () => {
     expect(seen.size).toBeGreaterThan(2);
     expect([...seen].every((o) => Number(o) >= 0 && Number(o) <= 1)).toBe(true);
   });
+});
+
+test.describe("role, status and sources", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("the side column gives the role under the intro, and Compliance suite its status with the wrench in the page accent", async ({ page }) => {
+    await page.goto("/case-studies/travel-rule");
+    const meta = page.locator(".rail dl.meta");
+    await expect(meta.locator("dt")).toHaveText(["Role"]);
+    const [intro, m] = [await page.locator(".rail .intro").boundingBox(), await meta.boundingBox()];
+    expect(m!.y).toBeGreaterThan(intro!.y);
+
+    await page.goto("/case-studies/compliance-suite");
+    await expect(meta.locator("dt")).toHaveText(["Role", "Status"]);
+    const status = meta.locator("dd").last();
+    await expect(status).toHaveText("In development.");
+    const accent = await page.evaluate(() => { const i = document.createElement("i"); i.style.color = "var(--acc)"; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; });
+    await expect(status.locator("svg")).toHaveCSS("stroke", accent);
+    await expect(status.locator("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("the sources open in a new tab, say so to screen readers, and fade to the accent on hover and focus", async ({ page }) => {
+    await page.goto("/case-studies/kyc-kyb");
+    const links = page.locator(".article ul.src a");
+    expect(await links.count()).toBeGreaterThan(0);
+    for (const a of await links.all()) {
+      await expect(a).toHaveAttribute("target", "_blank");
+      await expect(a).toHaveAttribute("rel", /noopener/);
+      await expect(a).toHaveAttribute("href", /^https:\/\//);
+      await expect(a.locator(".sr")).toHaveText("(opens in a new tab)");
+      await expect(a.locator("svg")).toHaveAttribute("aria-hidden", "true");
+    }
+    const first = links.first();
+    await first.scrollIntoViewIfNeeded();
+    await expect(first).toHaveCSS("font-size", "15px");
+    const accent = await page.evaluate(() => { const i = document.createElement("i"); i.style.color = "var(--acc)"; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; });
+    await expect(first.locator("svg")).toHaveCSS("stroke", accent);
+    // at rest: the text colour with a grey underline; on hover and focus both fade towards the accent
+    const [resting, line] = await first.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textDecorationColor]);
+    expect(line).not.toBe(accent);
+    expect(await first.evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration))).toBeGreaterThan(0);
+    await first.hover();
+    await expect(first).toHaveCSS("text-decoration-color", accent);
+    await expect(first).not.toHaveCSS("color", resting);
+    const hovered = await first.evaluate((el) => getComputedStyle(el).color);
+    await page.mouse.move(0, 0);
+    await expect(first).toHaveCSS("color", resting);
+    await page.keyboard.press("Tab");
+    await first.focus();
+    await expect(first).toHaveCSS("text-decoration-color", accent);
+    await expect(first).toHaveCSS("color", hovered);
+    // the publisher sits below its link, in small capitals; then the note
+    await expect(page.locator(".article ul.src li > span").first()).toHaveCSS("text-transform", "uppercase");
+    await expect(page.locator(".article .src-note")).toContainText("Official texts, read on");
+  });
+
+  for (const height of [900, 620, 480]) {
+    test(`the scroll index is never cut off in a ${height}px window`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height });
+      for (const slug of ["travel-rule", "compliance-suite"]) {
+        await page.goto(`/case-studies/${slug}`);
+        const rail = page.locator(".rail"), toc = page.getByRole("navigation", { name: "On this page" });
+        // far down the article, where the side column is stuck
+        await page.evaluate(() => scrollTo({ top: document.querySelector<HTMLElement>(".article")!.offsetHeight * 0.6, behavior: "instant" }));
+        await page.waitForTimeout(200);
+        // the column sticks higher up when it is taller than the window, so that its end, where the index is, stays in view
+        expect(await rail.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+        const t = await toc.boundingBox();
+        expect(t!.y, slug).toBeGreaterThanOrEqual(0);
+        expect(Math.floor(t!.y + t!.height), slug).toBeLessThanOrEqual(height);
+      }
+    });
+  }
 });
 
 test.describe("case study below 1024px", () => {

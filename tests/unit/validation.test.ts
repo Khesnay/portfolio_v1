@@ -7,7 +7,6 @@ const good = {
   email: "ada@example.com",
   company: "",
   message: "A small internal tool, by March.",
-  consent: true,
 };
 
 describe("LIMITS", () => {
@@ -37,11 +36,9 @@ describe("validateFields", () => {
     for (const raw of [null, undefined, "x", 1, [], true]) expect(validateFields(raw).ok).toBe(false);
   });
 
-  it("rejects a missing or non-boolean consent", () => {
-    expect(validateFields({ ...good, consent: false })).toMatchObject({ ok: false, errors: ["consent"] });
-    expect(validateFields({ ...good, consent: "true" })).toMatchObject({ ok: false, errors: ["consent"] });
-    const { consent: _c, ...noConsent } = good;
-    expect(validateFields(noConsent)).toMatchObject({ ok: false, errors: ["consent"] });
+  it("asks for no consent field: the notice under the form says what the details are used for", () => {
+    expect(validateFields(good)).toEqual({ ok: true, value: good });
+    expect(validateRequest({ ...good, turnstileToken: "t", consent: true })).toMatchObject({ ok: false, errors: ["consent"] });
   });
 
   it.each(["not-an-email", "a@b", "a b@example.com", "@example.com", "ada@", ""])("rejects the email %j", (email) => {

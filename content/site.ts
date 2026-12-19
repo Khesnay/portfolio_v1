@@ -1,12 +1,14 @@
-// Site copy, verbatim from the approved prototype and the approved search copy.
-// Lines marked GAP are not in either and are listed in the PR for approval.
-import type { CaseSummary, IllustrationKey, PageMeta, SiteContent } from "./types";
+// Site copy in English, word for word from the prototype (_handoff/prototype/index.html).
+// French and Spanish come from content/generated/i18n.json, keyed by these English strings.
+// Lines marked "site" are not in the prototype; their translations are in content/site-strings.ts.
+import type { CaseSummary, SiteContent } from "./types";
 
 export const site: SiteContent = {
   name: "Max",
   tagline: "Independent software engineer.",
   baseUrl: "https://khsdigital.com",
   availability: "Available now",
+  skip: "Skip to content", // site
   nav: {
     home: { label: "Home", href: "/" },
     cases: { label: "Case studies", href: "/case-studies/travel-rule" },
@@ -16,10 +18,11 @@ export const site: SiteContent = {
     menu: "Menu",
     close: "Close",
     casesToggle: "Show the case studies",
+    language: "Language",
   },
   hero: {
     heading: "From the screen to the system behind it",
-    body: "I design and build software where mistakes are expensive. Recent projects: a Travel Rule integration on two networks, identity checks tied to a firm's own records, and a monitoring view that joins three vendors into one record. I take each project from the first question to production.",
+    body: "I take a product from the first question to production and keep it running: design, frontend, backend and support after launch. Fixed-scope projects or contract work in your team.",
     primary: { label: "See case studies", target: "cases" },
     secondary: { label: "Get in touch", target: "contact-home" },
     pause: "Pause",
@@ -32,66 +35,117 @@ export const site: SiteContent = {
     moreHeading: "More case studies",
     eyebrow: "Case study",
     tocLabel: "On this page",
+    newTab: "(opens in a new tab)",
   },
   contact: {
     heading: "Get in touch.",
-    body: "Tell me what you need built and by when. I reply by email within three working days, with a clear next step.",
-    modesLabel: "How to get in touch",
-    messageMode: "Send a message",
-    callMode: "Book a call",
-    note: "Calls are 30 minutes, on weekdays between 9:00 and 17:00, Barcelona time.",
+    body: "Tell me about the project or the role, and your timeline. I reply by email within three working days, with a clear next step.",
     form: {
       firstName: { label: "First name", placeholder: "First name" },
       lastName: { label: "Last name", placeholder: "Last name" },
-      email: { label: "Email", placeholder: "name@firm.com", hint: "Used only to reply to you." },
+      email: { label: "Email", placeholder: "name@firm.com" },
       company: { label: "Company (optional)", placeholder: "Company name" },
-      message: { label: "What do you need built, and by when?", placeholder: "A few lines on your project and the deadline." },
-      consent: "I agree to my details being used to answer this request, as set out in the privacy policy.",
+      message: { label: "Your project or role, and timeline", placeholder: "A few lines on the project or role, and the timeline." },
+      privacy: 'Your details are used only to reply. See the <a href="#privacy" data-go="privacy">privacy notice</a>.',
       submit: "Send",
-      sending: "Sending.", // GAP
-      sent: "Thanks. I reply by email within three working days.", // GAP: built from the contact copy
-      invalid: "Add your name, a valid email, a message, and tick the consent box.",
-      failed: "Your message was not sent. Try again.", // GAP: no "or book a call" while booking is off
+      sending: "Sending.", // site
+      sent: "Thanks. I reply by email within three working days.", // site
+      invalid: "Add your name, a valid email and a message.",
+      failed: "Your message was not sent. Try again.", // site
     },
-    calLink: "max-avit-94mnqq/30min",
+  },
+  book: {
+    heading: "Book a call.",
+    body: "30 minutes to talk through the project or the role. Pick a time that suits you.",
+    facts: [
+      { label: "Length", value: "30 minutes" },
+      { label: "Where", value: "Video call, link in the invite" },
+      { label: "When", value: "Weekdays, 9:00 to 17:00, Barcelona time" },
+    ],
+    ui: {
+      chooseDay: "Choose a day",
+      days: "Days",
+      chooseTime: "Choose a time",
+      inZone: "in your time zone, {z}",
+      times: "Times",
+      none: "No free times left on this day.",
+      back: "Change time",
+      length: "30 minutes, {z}",
+      name: { label: "Name", placeholder: "Your name" },
+      email: { label: "Email", placeholder: "name@firm.com" },
+      topic: { label: "What would you like to cover? (optional)", placeholder: "A line on the project or the role." },
+      privacy: 'Your details are used only to arrange the call. See the <a href="#privacy" data-go="privacy">privacy notice</a>.',
+      submit: "Book the call",
+      invalid: "Add your name and a valid email.",
+      booked: "Booked",
+      invite: "A calendar invite with the video link is on its way to {e}.",
+      again: "Book another time",
+      loading: "Loading times.", // site
+      unavailable: "Times cannot be shown right now. Use the message form above.", // site
+      sending: "Booking.", // site
+      failed: "The call was not booked. Try again, or use the message form above.", // site
+      taken: "That time has just been taken. Choose another.", // site
+    },
   },
   faq: {
     heading: "FAQ",
-    body: "Short answers to what people usually ask before a first call.",
+    body: "Short answers to what people usually ask before getting in touch.",
     items: [
-      { question: "What happens on the 30-minute call?", answer: "We go through what you need built and your deadline. You leave with a clear next step, whether or not we work together." },
-      { question: "Can I send a message instead of booking?", answer: "Yes. Use the form and describe what you need built and by when. I reply by email within three working days." },
-      { question: "When can I book a call?", answer: "On weekdays, between 9:00 and 17:00, Barcelona time. Calls run on Cal Video, so you only need a browser." },
+      { question: "What happens after I send a message?", answer: "I read it and reply by email within three working days, with my questions or a clear next step." },
+      { question: "What should I put in the message?", answer: "What you need built, the rule or partner behind it, and your deadline. A few lines is enough." },
+      { question: "Can we talk on a call?", answer: "Yes. Book a 30-minute call below, on a weekday between 9:00 and 17:00, Barcelona time." },
       { question: "Do you need access to our production systems?", answer: "Only what the scope needs, agreed in writing. Signing keys and fund movements stay with your team." },
       { question: "Do you give compliance or legal advice?", answer: "No. I build software. Compliance decisions stay with your compliance team and your lawyers." },
+    ],
+  },
+  notFound: {
+    eyebrow: "404",
+    heading: "Page not found.",
+    body: "The address may be mistyped, or the page has moved.",
+    home: "Back to home",
+    contact: "Contact",
+  },
+  privacy: {
+    heading: "Privacy",
+    updated: "Last updated 18 December 2026.",
+    sections: [
+      { heading: "Who is responsible", paragraphs: [{ html: 'This site is run by Maximilien Avit, a sole trader registered in the United Kingdom, trading as Max. For anything about your data, write to <a href="mailto:contact@khsdigital.com">contact@khsdigital.com</a>.' }] },
+      { heading: "What I collect", paragraphs: [
+        { html: "When you send the contact form: your first and last name, your email, your company if you give it, and your message." },
+        { html: "When you book a call: your name, your email, the time you choose and, if you add one, a note on what to cover." },
+        { html: "Nothing else is collected from you directly." },
+      ] },
+      { heading: "Why, and on what basis", paragraphs: [{ html: "To reply to your enquiry or arrange your call and, if you ask, to prepare a proposal. The legal basis is taking the steps you ask for before a possible contract (Article 6(1)(b) UK GDPR) and my legitimate interest in answering business enquiries (Article 6(1)(f))." }] },
+      { heading: "Who receives it", paragraphs: [{ html: "Cloudflare hosts this site, delivers the form and runs the bot check. Cal.com manages call bookings and sends the calendar invite. Microsoft hosts my mailbox. Each acts under its data processing terms and may process data outside the UK, including in the United States." }] },
+      { heading: "Bot protection, statistics and cookies", paragraphs: [
+        { html: "Cloudflare Turnstile checks that the form is sent by a person. It processes technical signals such as your IP address and browser to do that, and nothing more." },
+        { html: "Cloudflare Web Analytics counts page views without cookies and without storing anything on your device. There is no advertising, no profiling and no other tracking on this site." },
+      ] },
+      { heading: "How long I keep it", paragraphs: [{ html: "Enquiries that do not lead to work are deleted after 12 months. If we work together, records are kept as long as UK law requires for business and tax records." }] },
+      { heading: "Your rights", paragraphs: [{ html: 'You can ask to see, correct or delete your data, to restrict or object to its use, or to receive a copy. Write to <a href="mailto:contact@khsdigital.com">contact@khsdigital.com</a>. I reply within one month.' }] },
+      { heading: "Complaints", paragraphs: [{ html: 'You can complain to the Information Commissioner\'s Office at <a href="https://ico.org.uk" target="_blank" rel="noopener">ico.org.uk</a>. If you live in the EU, you can also contact the data protection authority where you live.' }] },
+      { heading: "Changes", paragraphs: [{ html: "If this notice changes, the new version is published here with its date." }] },
     ],
   },
   footer: {
     copyright: "© 2026 Max",
     linkedin: { label: "LinkedIn", href: "https://www.linkedin.com/in/maximilien-k-avit" },
     github: { label: "GitHub", href: "https://github.com/Khesnay" },
-    privacy: { label: "Privacy", href: "/" }, // placeholder until the Privacy page exists
+    privacy: { label: "Privacy", href: "/privacy" },
   },
 };
 
-/**
- * Call booking is switched off for v1: the contact block shows the form only, and Cal.com is never loaded.
- * Set to true to bring back "Send a message" / "Book a call" (BOOKING in the prototype).
- */
-export const BOOKING: boolean = false;
-
 export const caseSummaries: CaseSummary[] = [
   { slug: "travel-rule", accent: "acid", colour: "#d9f27f", title: "Travel Rule", subtitle: "Travel Rule implementation", summary: "Sending identity data between exchanges across two networks, and refusing to send an incomplete identity.", hero: "tr-hero" },
-  { slug: "kyc-kyb", accent: "blue", colour: "#b3ddff", title: "KYC and KYB", subtitle: "Compliance integration", summary: "Connecting a public onboarding form, a verification vendor and the firm's records, with one identifier end to end and erasure that survives a restore.", hero: "kyc-hero" },
-  { slug: "compliance-suite", accent: "lilac", colour: "#b89cf6", title: "Compliance suite", subtitle: "Bespoke internal solution", summary: "An internal compliance tool that brings custody, risk and Travel Rule data into one view for the compliance team.", hero: "cs-hero" },
+  { slug: "kyc-kyb", accent: "blue", colour: "#b3ddff", title: "KYC and KYB", subtitle: "Identity verification integration", summary: "Connecting a public onboarding form, a verification vendor and the firm's records, with one identifier end to end and erasure that survives a restore.", hero: "kyc-hero" },
+  { slug: "compliance-suite", accent: "lilac", colour: "#b89cf6", title: "Compliance suite", subtitle: "Bespoke internal solution", summary: "An internal compliance tool, in development, that brings custody, risk and Travel Rule data into one view for the compliance team.", hero: "cs-hero" },
 ];
 
-/** Background gradient colours per accent, from BG in the prototype script. */
 type Rgb = [number, number, number];
 
 /**
  * Background gradient colours [from, to, tint], from BG in the prototype. Home blends all three accents,
- * Contact uses the Peach mode, case studies use their accent's, anything else (the 404 page) uses acid.
+ * Contact uses the Peach mode, case studies use their accent's, anything else (Privacy, the 404 page) uses acid.
  */
 export const backgrounds: Record<"home" | "contact" | "acid" | "blue" | "lilac", Rgb[]> = {
   home: [[0.085, 0.105, 0.032], [0.075, 0.045, 0.12], [0.02, 0.12, 0.28]],
@@ -101,40 +155,11 @@ export const backgrounds: Record<"home" | "contact" | "acid" | "blue" | "lilac",
   lilac: [[0.063, 0.043, 0.09], [0.035, 0.027, 0.051], [0, 0.329, 0.204]],
 };
 
-/** Direction of the gradient per route, in radians. Routes not listed use home's. */
+/** Direction of the gradient per route, in radians (BG_ANG in the prototype). Routes not listed use home's. */
 export const backgroundAngles: Record<string, number> = {
   home: -2.36,
   "travel-rule": -0.79,
   "kyc-kyb": 0.79,
   "compliance-suite": 2.36,
   contact: -1.57,
-};
-
-/** Approved titles and descriptions per route (launch brief, "Search and sharing"). */
-export const pageMeta: Record<"home" | "travel-rule" | "kyc-kyb" | "compliance-suite" | "contact" | "not-found", PageMeta> = {
-  home: { title: "Max | Compliance software for crypto and payment firms", description: "I design and build compliance software for regulated crypto and payment firms, from the first question to production." },
-  "travel-rule": { title: "Travel Rule implementation | Max", description: "How sender and receiver identity moves with a crypto transfer between providers, why regulators require it, and how I built it for a licensed exchange." },
-  "kyc-kyb": { title: "KYC and KYB integration | Max", description: "How I connected an onboarding form, an identity verification service and a regulated exchange's own records, so one client stays one client." },
-  "compliance-suite": { title: "Compliance suite | Max", description: "How I joined custody, risk scoring and Travel Rule data into one monitored record for a regulated exchange, with a read-only screen over it." },
-  contact: { title: "Contact | Max", description: "Send a message about software you need built for a regulated crypto or payment firm." },
-  "not-found": { title: "Page not found | Max", description: "", heading: "Page not found" },
-};
-
-/** Alt text for every illustration. Written for v1, listed in the PR for Max to check. */
-export const altText: Record<IllustrationKey, string> = {
-  "tr-hero": "Travel Rule title card, marked R.16, the international standard that sets the rule.",
-  "tr-how": "How the Travel Rule system works: custody hands each transfer to a bridge, which checks the identity register and then routes the data through the protocol node or a hosted network to the counterparty. Every path writes to an audit log.",
-  "tr-three": "The three parts fail on their own: the bridge decides and routes and queues if a part fails, the register maps wallets to identities and nothing is sent without it, and the node talks to other providers. Here the node is down and the bridge is holding.",
-  "tr-refuse": "A transfer whose identity is incomplete, with the address missing, is held and not sent rather than sent with a guess.",
-  "tr-test": "The protocol node joins the test network first, with test certificates, until it is certified, then the main network with production certificates. Test certificates are not reusable on the main network.",
-  "kyc-hero": "A company onboarding case moving through three steps: identify through the registry and directors, assess through screening and owners, then compliance sign-off.",
-  "kyc-same": "One identifier, APL-7Q3K, follows the same person through the website form, the vendor's identity check, the compliance decision and the firm's record: four of four match.",
-  "kyc-company": "A company check in three steps: the registry shows it legally exists, ownership shows who owns and controls it, and each owner and director gets their own identity check.",
-  "kyc-three": "Three parts: the form saves the application before offering the identity step, a service is the only holder of the vendor keys and gives the browser a temporary ticket, and an identifier with no personal data links form, verification, verdict and record.",
-  "kyc-listen": "When the vendor's verdict changes, a signed webhook is the fast path and a scheduled check is the safety net that repairs any drift. Both write to the record, keeping the original, and the browser cannot write to it.",
-  "cs-hero": "Four feeds, custody, risk, Travel Rule and monitoring, joined into one compliance view with one record per transfer.",
-  "cs-sources": "Custody movements, risk scores and Travel Rule state flow into a monitoring service that joins them into one line per client. A read-only compliance view shows open alerts and a stale risk feed, and logs any request the compliance team makes.",
-  "cs-join": "The join: three bought feeds, custody movements, risk scores per address and Travel Rule counterparties, become one picture that only this firm can build, from its own wallets, clients and rules.",
-  "cs-monitor": "The monitoring service in three stages: intake stores each feed raw and verified, the join links wallet to client so three facts make one line, and compliance's own rules raise one alert per event. A stale risk feed raises one outage alert, and dust transfers are set aside and counted.",
-  "cs-view": "The compliance view: the analyst's role is checked on both the screen and the server, a high-risk client shows its score method and source, a custody hold request stays pending until approved, and every action goes to a sealed, append-only log.",
 };

@@ -7,7 +7,6 @@ export type MessageFields = {
   email: string;
   company: string;
   message: string;
-  consent: true;
 };
 
 export type FieldName = keyof MessageFields;
@@ -22,20 +21,20 @@ export const LIMITS = {
   email: 254,
   company: 120,
   message: 5000,
-} as const satisfies Record<Exclude<FieldName, "consent">, number>;
+} as const satisfies Record<FieldName, number>;
 
 /** Turnstile tokens are at most 2,048 characters. */
-const TOKEN_MAX = 2048;
+export const TOKEN_MAX = 2048;
 
-const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+export const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 // Carriage returns, line feeds and other control characters never belong in a one-line field.
-const CONTROL = /[\u0000-\u001f\u007f]/;
+export const CONTROL = /[\u0000-\u001f\u007f]/;
 // The message may hold line breaks and tabs, but no other control characters.
-const CONTROL_EXCEPT_NEWLINES = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
+export const CONTROL_EXCEPT_NEWLINES = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-function text(raw: Record<string, unknown>, field: Exclude<FieldName, "consent">, required: boolean, multiline = false): string | null {
+function text(raw: Record<string, unknown>, field: FieldName, required: boolean, multiline = false): string | null {
   const v = raw[field] ?? "";
   if (typeof v !== "string") return null;
   const s = v.trim();
@@ -62,15 +61,14 @@ export function validateFields(raw: unknown): Result<MessageFields> {
   if (email === null) errors.push("email");
   if (company === null) errors.push("company");
   if (message === null) errors.push("message");
-  if (raw.consent !== true) errors.push("consent");
 
   if (errors.length > 0 || firstName === null || lastName === null || email === null || company === null || message === null) {
     return { ok: false, errors };
   }
-  return { ok: true, value: { firstName, lastName, email, company, message, consent: true } };
+  return { ok: true, value: { firstName, lastName, email, company, message } };
 }
 
-const ALLOWED = new Set<string>(["firstName", "lastName", "email", "company", "message", "consent", "turnstileToken"]);
+const ALLOWED = new Set<string>(["firstName", "lastName", "email", "company", "message", "turnstileToken"]);
 
 /** Checks the whole request body the Worker receives: the fields plus the Turnstile token, and nothing else. */
 export function validateRequest(raw: unknown): Result<MessageFields & { turnstileToken: string }> {
