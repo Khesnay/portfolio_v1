@@ -16,20 +16,20 @@ async function open(page: Page, path = "/contact") {
 }
 
 test.describe("Book a call", () => {
-  test("sits 24 px below the contact form, with the halftone background and the frosted panel", async ({ page }) => {
+  test("sits 24 px below the contact form, as the same frosted panel, with no card or canvas of its own", async ({ page }) => {
     await stubSlots(page);
     await open(page);
     const book = page.locator("#book");
     await expect(book.locator("h2")).toHaveText("Book a call.");
-    await expect(book.locator("canvas.ht")).toHaveAttribute("aria-hidden", "true");
-    await expect(book.locator(".glass").first()).toBeVisible();
+    await expect(book.locator("canvas")).toHaveCount(0);
+    await expect(book.locator(".book-card")).toHaveCount(0);
+    await expect(book.locator("> .contact.book.glass")).toBeVisible();
     await expect(book.locator(".book-meta dt")).toHaveText(["Length", "Where", "When"]);
     await expect(book.locator(".book-meta dd")).toHaveText(["30 minutes", "Video call, link in the invite", "Weekdays, 9:00 to 17:00, Barcelona time"]);
     // 24 px under the section that holds the contact form (the parity test compares the exact positions with the prototype)
     await expect(book).toHaveCSS("padding-top", "24px");
-    const [form, card] = [await page.locator("#contact-page").boundingBox(), await book.locator(".book-card").boundingBox()];
-    expect(card!.y).toBeGreaterThan(form!.y + form!.height);
-    expect(await page.evaluate(() => { const s = document.querySelector("#contact-page")!.closest("section")!, b = document.querySelector("#book")!; return s.nextElementSibling === b ? Math.round(b.querySelector(".book-card")!.getBoundingClientRect().top - s.getBoundingClientRect().bottom) : -1; })).toBe(24);
+    // (polled: the panel rises into place as it is revealed)
+    await expect.poll(() => page.evaluate(() => { const s = document.querySelector("#contact-page")!.closest("section")!, b = document.querySelector("#book")!; return s.nextElementSibling === b ? Math.round(b.querySelector(".contact.book")!.getBoundingClientRect().top - s.getBoundingClientRect().bottom) : -1; })).toBe(24);
   });
 
   test("shows the loading state, then the five days with the first free day chosen and a full day switched off", async ({ page }) => {

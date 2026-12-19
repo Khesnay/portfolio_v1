@@ -101,6 +101,8 @@ test.describe("role, status and sources", () => {
     const [resting, line] = await first.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textDecorationColor]);
     expect(line).not.toBe(accent);
     expect(await first.evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration))).toBeGreaterThan(0);
+    // the list rises into place as it is revealed: hover once it has stopped, or the pointer is left below the link
+    await expect.poll(async () => { const y = () => first.evaluate((el) => el.getBoundingClientRect().top); const a = await y(); await page.waitForTimeout(120); return Math.abs((await y()) - a); }).toBeLessThan(0.1);
     await first.hover();
     await expect(first).toHaveCSS("text-decoration-color", accent);
     await expect(first).not.toHaveCSS("color", resting);
@@ -116,7 +118,8 @@ test.describe("role, status and sources", () => {
     await expect(page.locator(".article .src-note")).toContainText("Official texts, read on");
   });
 
-  for (const height of [900, 620, 480]) {
+  // (shorter windows, where the column is fitted or let go, are in rail-art.spec.ts)
+  for (const height of [900, 620]) {
     test(`the scroll index is never cut off in a ${height}px window`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height });
       for (const slug of ["travel-rule", "compliance-suite"]) {
@@ -125,7 +128,7 @@ test.describe("role, status and sources", () => {
         // far down the article, where the side column is stuck
         await page.evaluate(() => scrollTo({ top: document.querySelector<HTMLElement>(".article")!.offsetHeight * 0.6, behavior: "instant" }));
         await page.waitForTimeout(200);
-        // the column sticks higher up when it is taller than the window, so that its end, where the index is, stays in view
+        // the column is fitted to the window, so that its end, where the index is, stays in view
         expect(await rail.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
         const t = await toc.boundingBox();
         expect(t!.y, slug).toBeGreaterThanOrEqual(0);

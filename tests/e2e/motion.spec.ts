@@ -13,7 +13,8 @@ test.describe("reduced motion", () => {
     );
     expect(moving).toBe(0);
     // the dots are in the illustrations, as in the prototype, but stay invisible and never move
-    const dots = page.locator(".art svg circle[r='2.6']");
+    // (the travelling dots carry an inline opacity; the Travel Rule diagram also draws a dot of its own, of the same size, where a label's line joins an arrow)
+    const dots = page.locator(".art svg circle[r='2.6'][style]");
     expect(await dots.count()).toBeGreaterThan(0);
     expect(await dots.evaluateAll((cs) => cs.filter((c) => (c as SVGCircleElement).style.opacity !== "0" || c.hasAttribute("cx")).length)).toBe(0);
 

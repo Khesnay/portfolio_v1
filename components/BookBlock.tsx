@@ -9,20 +9,17 @@ import { Split } from "./Split";
 export function BookBlock({ copy }: { copy: SiteContent["book"] }) {
   return (
     <section className="wrap book-sec" id="book">
-      <div className="book-card">
-        <canvas className="ht" aria-hidden="true"></canvas>{" "}
-        <div className="contact book glass rv">
-          <div className="l">
-            <Split as="h2" text={copy.heading} />
-            <p>{copy.body}</p>{" "}
-            <dl className="book-meta">
-              {copy.facts.map((f) => (
-                <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>
-              ))}
-            </dl>
-          </div>{" "}
-          <div className="r" data-book={JSON.stringify(copy.ui)} aria-live="polite"></div>
-        </div>
+      <div className="contact book glass rv">
+        <div className="l">
+          <Split as="h2" text={copy.heading} />
+          <p>{copy.body}</p>{" "}
+          <dl className="book-meta">
+            {copy.facts.map((f) => (
+              <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>
+            ))}
+          </dl>
+        </div>{" "}
+        <div className="r" data-book={JSON.stringify(copy.ui)} aria-live="polite"></div>
       </div>
     </section>
   );

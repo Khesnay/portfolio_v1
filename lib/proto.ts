@@ -2,6 +2,7 @@
 // The prototype writes each page's HTML and then wires it; here React writes the HTML and these functions wire it.
 // Where a line differs from the prototype, a comment starting "site:" says why.
 import { mountBook } from "./book";
+import { fitRail } from "./rail";
 import { BACKGROUND_FS, HALFTONE_FS } from "./shaders";
 import { makeProgram as makeProg } from "./webgl";
 
@@ -117,6 +118,7 @@ type DotSet = { svg: SVGSVGElement; dots: Dot[]; vis: boolean };
 type WiredSvg = SVGSVGElement & { _set?: DotSet };
 const strokeOnly = (el: Element) => el.getAttribute("stroke") && !el.getAttribute("fill");
 let dotSets: DotSet[] = [];
+const dotEls = new WeakSet<Element>(); // site: growArt() leaves these out when it measures a drawing again
 let visIO: IntersectionObserver | undefined;
 export function wireDots(root: ParentNode) {
   const ns = "http://www.w3.org/2000/svg";
@@ -132,7 +134,7 @@ export function wireDots(root: ParentNode) {
       if (parseFloat(p.getAttribute("stroke-opacity") || "1") < .5) return false;
       const bb = p.getBBox(); if (Math.max(bb.width, bb.height) <= 16 || p.getTotalLength() <= 24) return false;
       return !boxes.some((b) => inside(bb, b));
-    }).map((p, j) => { const c = document.createElementNS(ns, "circle"); c.setAttribute("r", "2.6"); c.setAttribute("fill", p.getAttribute("stroke") ?? ""); c.style.opacity = "0"; p.parentNode!.appendChild(c); return { c, p, L: p.getTotalLength(), shift: j * 310 + si * 170 }; });
+    }).map((p, j) => { const c = document.createElementNS(ns, "circle"); c.setAttribute("r", "2.6"); c.setAttribute("fill", p.getAttribute("stroke") ?? ""); c.style.opacity = "0"; p.parentNode!.appendChild(c); dotEls.add(c); return { c, p, L: p.getTotalLength(), shift: j * 310 + si * 170 }; });
     if (dots.length) { const set = { svg: s, dots, vis: false }; dotSets.push(set); visIO!.observe(s); s._set = set; }
   });
 }
@@ -146,11 +148,38 @@ function dotsTick(now: number) {
 
 // ---------- case page scroll index ----------
 let spy: (() => void) | null = null;
-// the side column is sticky; when it is taller than the window it sticks higher, so the scroll index is never cut off
-function fitRail() {
-  const r = $(".rail");
-  if (!r) return;
-  r.style.top = Math.min(110, innerHeight - r.offsetHeight - 24) + "px";
+// the side column: fitRail() is in lib/rail.ts, because the pages also run it before the first paint
+
+// diagrams: enlarge the drawing inside its coloured card by up to 15%, never past the card's edge
+// site: the drawing's size depends on its labels' font, so it can be measured again (when the web fonts are in):
+// the wrapping group is made once and its transform is set again, where the prototype measures once
+type GrownSvg = SVGSVGElement & { _wrap?: SVGGElement };
+export function growArt(svg: GrownSvg) {
+  const card = svg.querySelector<SVGGraphicsElement>("[id^=card]"); if (!card) return;
+  let g = svg._wrap;
+  if (!g) {
+    const host = card.parentNode!, kids = [...host.children].filter((k) => k !== card && k.tagName !== "defs");
+    if (!kids.length) return;
+    g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    host.insertBefore(g, kids[0]!); kids.forEach((k) => g!.appendChild(k)); svg._wrap = g;
+  }
+  g.removeAttribute("transform"); delete svg.dataset.grow;
+  // site: on a second measure the labels may already be shrunk; the prototype measures them at their own size, and fitSvgText() follows
+  svg.querySelectorAll<SVGTSpanElement>("tspan").forEach((t) => { t.style.fontSize = ""; });
+  // site: on a second measure the travelling dots are already in the group; one that has not moved yet sits at 0,0 and is left out
+  const dots = [...g.querySelectorAll<SVGCircleElement>("circle")].filter((d) => dotEls.has(d));
+  dots.forEach((d) => { d.style.display = "none"; });
+  const c = card.getBBox(), b = g.getBBox(), pad = 12;
+  dots.forEach((d) => { d.style.display = ""; });
+  if (!b.width || !b.height) return;
+  const k = Math.min(1.15, (c.width - pad * 2) / b.width, (c.height - pad * 2) / b.height);
+  if (k <= 1.005) return;
+  const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+  const w = b.width * k, h = b.height * k;
+  const tx = Math.max(c.x + pad - (cx - w / 2), Math.min(0, c.x + c.width - pad - (cx + w / 2)));
+  const ty = Math.max(c.y + pad - (cy - h / 2), Math.min(0, c.y + c.height - pad - (cy + h / 2)));
+  g.setAttribute("transform", `translate(${cx + tx} ${cy + ty}) scale(${k}) translate(${-cx} ${-cy})`);
+  svg.dataset.grow = k.toFixed(3);
 }
 export function wireToc(root: ParentNode) {
   fitRail();
@@ -167,7 +196,7 @@ export function halftone(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext("webgl", { premultipliedAlpha: false, antialias: false, alpha: true }); if (!gl) return null;
   const prog = makeProg(gl, HALFTONE_FS); if (!prog) return null;
   const U = (n: string) => gl.getUniformLocation(prog, n);
-  const set: Record<string, number> = { uDot: 4, uChroma: .45, uEdge: .25, uRound: 0, uBend: 3, uRefl: 1.5 };
+  const set: Record<string, number> = { uDot: 2.8, uChroma: .45, uEdge: .25, uRound: 0, uBend: 3, uRefl: 1.5 };
   for (const k in set) gl.uniform1f(U(k), set[k]!);
   const uRes = U("uRes"), uTime = U("uTime"), uScale = U("uScale");
   let t = 15, last = performance.now(), run = true, vis = true, still = reduce;
@@ -301,10 +330,12 @@ export function go(route: string, scenes: Scenes, { top = true, wire = true } = 
   // site: the title, the address and aria-current are set by Next from the route
   if (top) scrollTo(0, 0);
   if (wire) {
+    const arts = $$<SVGSVGElement>(".art svg", app); arts.forEach(growArt);
     reveal(app); wireDots(app); wireToc(app);
-    const arts = $$<SVGSVGElement>(".art svg", app); arts.forEach(fitSvgText);
-    // site: the labels are measured again once the web fonts are in, and the side column with them
-    document.fonts?.ready.then(() => { if (arts[0]?.isConnected) { arts.forEach(fitSvgText); fitRail(); } }).catch(() => {});
+    arts.forEach(fitSvgText);
+    // site: the drawings and their labels are measured again once the web fonts are in, and the side column with them
+    // (the column first: it sets the size its illustration is drawn at, and where text is hinted a label's length depends on that size)
+    document.fonts?.ready.then(() => { fitRail(); if (arts[0]?.isConnected) { arts.forEach(growArt); arts.forEach(fitSvgText); } }).catch(() => {});
     $$(".contact:not(.book)", app).forEach(mountContact); mountBook(app, pageCleanups); mountFaq(app);
     $$<HTMLCanvasElement>("#ht, canvas.ht", app).forEach((c) => htStops.push(halftone(c)));
   }
@@ -318,7 +349,10 @@ export function start(scenes: Scenes, route: string) {
   const stopBg = background(sceneOf(scenes, route));
   const stopNav = wireNav();
   const stopLang = wireLang();
-  addEventListener("resize", fitRail);
+  // site: after a resize the diagrams are drawn at another size, so their labels are fitted again, once per frame
+  let refit = 0;
+  const onResize = () => { fitRail(); cancelAnimationFrame(refit); refit = requestAnimationFrame(() => $$<SVGSVGElement>(".art svg").forEach(fitSvgText)); };
+  addEventListener("resize", onResize);
   const onScroll = () => { spy?.(); $(".hdr")?.classList.toggle("scrolled", scrollY > 8); };
   addEventListener("scroll", onScroll, { passive: true });
   const onClick = (e: MouseEvent) => {
@@ -327,5 +361,5 @@ export function start(scenes: Scenes, route: string) {
   };
   document.addEventListener("click", onClick);
   if (!reduce) dotsRaf = requestAnimationFrame(dotsTick);
-  return () => { stopBg(); stopNav(); stopLang(); removeEventListener("resize", fitRail); removeEventListener("scroll", onScroll); document.removeEventListener("click", onClick); cancelAnimationFrame(dotsRaf); lastT = null; };
+  return () => { stopBg(); stopNav(); stopLang(); removeEventListener("resize", onResize); cancelAnimationFrame(refit); removeEventListener("scroll", onScroll); document.removeEventListener("click", onClick); cancelAnimationFrame(dotsRaf); lastT = null; };
 }

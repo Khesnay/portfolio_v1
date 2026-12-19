@@ -50,11 +50,32 @@ async function settle(page: Page) {
   // measures the fallback font, and where that font is wider (Linux) the numbers are wrong for the page as it ends up.
   // With the fonts in, its own code is run again: a resize makes it re-measure the FAQ and the side column, and its
   // fitSvgText is called on each diagram. The site re-measures by itself when fonts load, so both are read settled.
+  // The prototype enlarges each drawing once, at render, with whichever font is active then; the site measures again when
+  // its fonts are in. So the prototype's drawings are put back as they were and enlarged again, now that its fonts are in.
+  await page.evaluate(() => {
+    const grow = (window as unknown as { growArt?: (svg: Element) => void }).growArt;
+    if (!grow || location.protocol !== "file:") return;
+    document.querySelectorAll<SVGSVGElement & { _grown?: boolean }>(".art svg").forEach((svg) => {
+      const card = svg.querySelector("[id^=card]"), host = card?.parentNode;
+      if (!card || !host || !svg._grown) return;
+      const wrap = [...host.children].find((k) => k !== card && k.tagName !== "defs");
+      if (!wrap || wrap.id || wrap.tagName !== "g") return;
+      // the travelling dots are already in the drawing; one that has not moved yet sits at 0,0 and must not be measured
+      const dots = [...wrap.querySelectorAll<SVGCircleElement>("circle[style]")];
+      dots.forEach((d) => { d.style.display = "none"; });
+      while (wrap.firstChild) host.insertBefore(wrap.firstChild, wrap);
+      wrap.remove(); svg._grown = false; delete svg.dataset.grow;
+      grow(svg);
+      dots.forEach((d) => { d.style.display = ""; });
+    });
+  });
   await page.evaluate(() => {
     window.dispatchEvent(new Event("resize"));
     const fit = (window as unknown as { fitSvgText?: (svg: Element) => void }).fitSvgText;
     if (fit && location.protocol === "file:") document.querySelectorAll(".art svg").forEach(fit);
   });
+  // the site fits its labels again in the frame after a resize
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.waitForTimeout(300);
 }
 
