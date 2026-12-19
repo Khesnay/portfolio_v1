@@ -1,5 +1,6 @@
 import { Art } from "@/components/Art";
 import { CaseCard } from "@/components/CaseCard";
+import { RailFit } from "@/components/RailFit";
 import { ScrollIndex } from "@/components/ScrollIndex";
 import { Split } from "@/components/Split";
 import { getOtherCases, getSite, getToc, type Block, type CaseStudy, type Lang } from "@/content";
@@ -64,6 +65,7 @@ export function CaseView({ c, lang }: { c: CaseStudy; lang: Lang }) {
             ) : null}{" "}
             <ScrollIndex entries={getToc(c)} label={cases.tocLabel} />
           </aside>
+          <RailFit />
           <article className="article">
             {c.sections.map((s) => (
               <section key={s.id}>
