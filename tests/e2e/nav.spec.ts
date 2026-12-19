@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
+import { noWebGL } from "./helpers";
 
 test.describe("desktop nav", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -41,6 +42,7 @@ test.describe("desktop nav", () => {
   });
 
   test("the dropdown opens on hover and the tracer follows the hovered link", async ({ page }) => {
+    await noWebGL(page); // the tracer's slide needs frames, which the WebGL background takes on a machine without a GPU
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Main" });
     await nav.getByRole("link", { name: "Case studies" }).hover();
