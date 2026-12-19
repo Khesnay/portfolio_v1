@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { go, routeOf, start, type Scenes } from "@/lib/proto";
 
@@ -10,6 +10,7 @@ import { go, routeOf, start, type Scenes } from "@/lib/proto";
  */
 export function Route({ scenes }: { scenes: Scenes }) {
   const pathname = usePathname() ?? "/";
+  const router = useRouter();
   const first = useRef(true);
   const popped = useRef(false);
   const route = useRef(routeOf(pathname));
@@ -34,12 +35,14 @@ export function Route({ scenes }: { scenes: Scenes }) {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
       if (!a || a.target === "_blank" || a.origin !== location.origin || a.hash) return;
+      // A link written inside translated text (the privacy notice) is plain HTML: hand it to the router, so the page changes without a reload.
+      if (a.hasAttribute("data-nav") && !e.defaultPrevented) { e.preventDefault(); router.push(a.pathname); }
       if (routeOf(a.pathname) === routeOf(location.pathname)) go(route.current, scenes, { wire: false });
     };
     addEventListener("popstate", onPop);
     document.addEventListener("click", onClick);
     return () => { removeEventListener("popstate", onPop); document.removeEventListener("click", onClick); };
-  }, [scenes]);
+  }, [scenes, router]);
 
   return null;
 }

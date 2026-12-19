@@ -1,6 +1,7 @@
 // The script of _handoff/prototype/index.html, ported function by function and kept in its order and wording.
 // The prototype writes each page's HTML and then wires it; here React writes the HTML and these functions wire it.
 // Where a line differs from the prototype, a comment starting "site:" says why.
+import { mountBook } from "./book";
 import { BACKGROUND_FS, HALFTONE_FS } from "./shaders";
 import { makeProgram as makeProg } from "./webgl";
 
@@ -34,11 +35,10 @@ export function mountFaq(root: ParentNode) {
 // ---------- contact block ----------
 export function mountContact(block: HTMLElement) {
   const panel = $("[data-panel]", block); if (!panel) return;
-  // both views sit in the same grid cell, so the block keeps the height of the taller one and never resizes on switch
-  // site: React has already written the form (and the calendar view when booking is on) into the panel
+  // site: React has already written the form into the panel, and booking has its own section, so the form is the only view
   const views: Record<string, HTMLElement> = {};
-  const form = $(".form", panel), cal = $(".cal-view", panel);
-  if (form) views.form = form; if (cal) views.cal = cal;
+  const form = $(".form", panel);
+  if (form) views.form = form;
   // the panel takes the height of its tallest view; when that changes (a six-week month, a status line), the height eases instead of jumping
   const fit = () => { const cs = getComputedStyle(panel), pad = cs.boxSizing === "border-box" ? parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth) : 0; panel.style.height = Math.ceil(Math.max(...Object.values(views).map((v) => v.getBoundingClientRect().height)) + pad) + "px"; };
   panel.style.transition = "none"; fit(); requestAnimationFrame(() => requestAnimationFrame(() => { panel.style.transition = ""; }));
@@ -47,12 +47,59 @@ export function mountContact(block: HTMLElement) {
   const set = (mode: string) => {
     $$("[data-mode]", block).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
     for (const k in views) { const on = k === mode, v = views[k]!; v.classList.toggle("off", !on); v.inert = !on; v.setAttribute("aria-hidden", String(!on)); if (on) { v.classList.remove("swap"); void v.offsetWidth; v.classList.add("swap"); } }
-    // site: tells the React block which view is showing, so it can load the calendar only when asked for
-    block.dispatchEvent(new CustomEvent("contact-mode", { detail: mode }));
   };
   block.addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("[data-mode]"); if (b) set(b.dataset.mode ?? "form"); });
   // site: the submit handler lives in components/ContactBlock.tsx, because the live form really sends
   set("form");
+}
+
+// ---------- languages ----------
+// site: the prototype keeps the language in the page and rewrites the text; the site serves each language at its
+// own address (/fr/…, /es/…), already translated, so translate() is not ported and choosing a language loads that page
+const OTHER_LANGS = /^\/(fr|es)(?=\/|$)/;
+const pageLang = () => document.documentElement.lang || "en";
+// translated diagram labels can be longer than the English ones: shrink a label only as much as it needs to fit its box
+export function fitSvgText(svg: SVGSVGElement) {
+  const tsp = [...svg.querySelectorAll<SVGTSpanElement>("tspan")];
+  tsp.forEach((t) => { t.style.fontSize = ""; });
+  if (pageLang() === "en") return;
+  const boxes = [...svg.querySelectorAll<SVGGraphicsElement>("path,rect")].filter((p) => { const f = p.getAttribute("fill"); return f && f !== "none"; }).map((p) => { try { return p.getBBox(); } catch { return null; } }).filter((b): b is DOMRect => !!b && b.width > 20 && b.height > 10);
+  const pos = tsp.map((t) => ({ t, x: parseFloat(t.getAttribute("x") ?? ""), y: parseFloat(t.getAttribute("y") ?? "") }));
+  pos.forEach((p) => {
+    if (isNaN(p.x) || isNaN(p.y)) return;
+    const anchor = getComputedStyle(p.t.parentNode as Element).textAnchor;
+    if (anchor && anchor !== "start") return;
+    const inBox = boxes.filter((b) => p.x >= b.x - 1 && p.x <= b.x + b.width && p.y - 3 >= b.y && p.y - 3 <= b.y + b.height).sort((a, b) => a.width * a.height - b.width * b.height)[0];
+    if (!inBox) return;
+    let avail = inBox.x + inBox.width - p.x - 6;
+    pos.forEach((o) => { if (o !== p && Math.abs(o.y - p.y) < 2 && o.x > p.x + 2 && o.x < inBox.x + inBox.width) avail = Math.min(avail, o.x - p.x - 6); });
+    const len = p.t.getComputedTextLength();
+    if (len > avail && avail > 10) { const fs = parseFloat(getComputedStyle(p.t).fontSize); p.t.style.fontSize = Math.max(fs * .6, fs * avail / len) + "px"; }
+  });
+}
+function wireLang() {
+  const btn = $(".lang-btn"), menu = $(".lang-menu"), box = $(".lang");
+  if (!btn || !menu || !box) return () => {};
+  const off: (() => void)[] = [];
+  const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement | Document, type: K, fn: (e: HTMLElementEventMap[K]) => void) => { el.addEventListener(type, fn as EventListener); off.push(() => el.removeEventListener(type, fn as EventListener)); };
+  let t = 0;
+  const isOpen = () => box.classList.contains("open");
+  const open = (o: boolean, focus?: boolean) => { box.classList.toggle("open", o); btn.setAttribute("aria-expanded", String(o)); if (o && focus) (menu.querySelector<HTMLElement>("[aria-checked=true]") || (menu.firstElementChild as HTMLElement | null))?.focus(); };
+  let pt = "";
+  on(btn, "pointerdown", (e) => { pt = e.pointerType; });
+  on(btn, "click", (e) => { const mouse = e.detail > 0 && pt === "mouse"; open(mouse ? true : !isOpen(), e.detail === 0); });
+  on(box, "pointerenter", (e) => { clearTimeout(t); if (e.pointerType === "mouse") open(true); });
+  on(box, "pointerleave", (e) => { if (e.pointerType === "mouse") { clearTimeout(t); t = window.setTimeout(() => open(false), 350); } });
+  on(menu, "click", (e) => { const b = (e.target as Element).closest<HTMLElement>("[data-lang]"); if (!b) return; open(false); btn.focus();
+    const to = b.dataset.lang; if (!to || to === pageLang()) return;
+    // site: the same page in the other language is another address; the scroll position is carried over and restored below
+    try { sessionStorage.setItem("lang-scroll", String(scrollY)); } catch { /* private mode: the page opens at the top */ }
+    const path = location.pathname.replace(OTHER_LANGS, "").replace(/\/+$/, "");
+    location.assign((to === "en" ? path || "/" : `/${to}${path}`) + location.hash); });
+  on(document, "click", (e) => { if (!(e.target as Element).closest(".lang")) open(false); });
+  on(document, "keydown", (e) => { if (e.key === "Escape" && isOpen()) { open(false); btn.focus(); } });
+  try { const y = sessionStorage.getItem("lang-scroll"); if (y !== null) { sessionStorage.removeItem("lang-scroll"); scrollTo(0, Number(y) || 0); } } catch { /* nothing to restore */ }
+  return () => { off.forEach((f) => f()); clearTimeout(t); };
 }
 
 // ---------- reveal ----------
@@ -99,7 +146,14 @@ function dotsTick(now: number) {
 
 // ---------- case page scroll index ----------
 let spy: (() => void) | null = null;
+// the side column is sticky; when it is taller than the window it sticks higher, so the scroll index is never cut off
+function fitRail() {
+  const r = $(".rail");
+  if (!r) return;
+  r.style.top = Math.min(110, innerHeight - r.offsetHeight - 24) + "px";
+}
 export function wireToc(root: ParentNode) {
+  fitRail();
   const toc = $(".toc", root); if (!toc) return;
   const links = $$("a", toc), targets = links.map((a) => document.getElementById(a.dataset.target ?? ""));
   const mark = () => { let cur = 0; targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top < innerHeight * .35) cur = i; }); links.forEach((a, i) => a.classList.toggle("on", i === cur)); };
@@ -108,7 +162,7 @@ export function wireToc(root: ParentNode) {
 }
 
 // ---------- halftone hero (shader carried over from the halftone shimmer study) ----------
-let htStop: (() => void) | null = null;
+let htStops: ((() => void) | null)[] = [];
 export function halftone(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext("webgl", { premultipliedAlpha: false, antialias: false, alpha: true }); if (!gl) return null;
   const prog = makeProg(gl, HALFTONE_FS); if (!prog) return null;
@@ -117,11 +171,11 @@ export function halftone(canvas: HTMLCanvasElement) {
   for (const k in set) gl.uniform1f(U(k), set[k]!);
   const uRes = U("uRes"), uTime = U("uTime"), uScale = U("uScale");
   let t = 15, last = performance.now(), run = true, vis = true, still = reduce;
-  const btn = canvas.parentNode!.querySelector<HTMLElement>(".play")!;
-  // site: the two labels come from the content module, through data attributes on the button
-  const label = () => { btn.textContent = (still ? btn.dataset.play : btn.dataset.pause) ?? ""; btn.setAttribute("aria-pressed", String(still)); };
+  const btn = canvas.parentNode!.querySelector<HTMLElement>(".play");
+  // site: the two labels come from the content module in the page language, through data attributes on the button
+  const label = () => { if (!btn) return; btn.textContent = (still ? btn.dataset.play : btn.dataset.pause) ?? ""; btn.setAttribute("aria-pressed", String(still)); };
   const toggle = () => { still = !still; label(); };
-  label(); btn.addEventListener("click", toggle);
+  label(); btn?.addEventListener("click", toggle);
   const o = new IntersectionObserver((es) => { vis = es[0]?.isIntersecting ?? true; }); o.observe(canvas);
   const frame = (now: number) => {
     if (!run) return; const dt = Math.min(.05, (now - last) / 1000); last = now;
@@ -133,7 +187,7 @@ export function halftone(canvas: HTMLCanvasElement) {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  return () => { run = false; o.disconnect(); btn.removeEventListener("click", toggle); };
+  return () => { run = false; o.disconnect(); btn?.removeEventListener("click", toggle); };
 }
 
 // ---------- page background: moving gradient with grain, in each page's accent ----------
@@ -185,8 +239,11 @@ function wireNav() {
   const textBox = (a: Element) => { const s = a.querySelector(".roll") || a, r = s.getBoundingClientRect(), n = nav.getBoundingClientRect(); return { left: r.left - n.left, width: r.width }; };
   moveTo = (a) => { if (!a) { tracer.style.opacity = "0"; return; } const b = textBox(a); tracer.style.left = b.left + "px"; tracer.style.width = b.width + "px"; tracer.style.opacity = "1"; };
   on(nav, "pointerover", (e) => { const a = (e.target as Element).closest(".nav > a, .dd-link"); if (a) moveTo(a); });
-  on(nav, "pointerleave", () => moveTo(currentLink()));
-  openDD = (o) => { dd.classList.toggle("open", o); ddBtn.setAttribute("aria-expanded", String(o)); };
+  // while the Case studies menu is open, the underline stays under "Case studies"
+  const restLink = () => (dd.classList.contains("open") ? $(".dd-link") : currentLink());
+  on(nav, "pointerover", (e) => { if ((e.target as Element).closest(".dd")) moveTo($(".dd-link")); });
+  on(nav, "pointerleave", () => moveTo(restLink()));
+  openDD = (o) => { const was = dd.classList.contains("open"); dd.classList.toggle("open", o); ddBtn.setAttribute("aria-expanded", String(o)); if (was !== o && !nav.matches(":hover")) moveTo(restLink()); else if (o) moveTo($(".dd-link")); };
   on(ddBtn, "click", () => openDD(!dd.classList.contains("open")));
   on(dd, "pointerenter", (e) => { if (e.pointerType === "mouse") openDD(true); });
   let ddT = 0; // close after a short grace period, so the menu doesn't vanish when the pointer crosses the gap
@@ -215,11 +272,11 @@ function wireNav() {
 }
 
 // ---------- routing ----------
-/** The prototype's route name for a pathname: home, a case slug or contact. Anything else is "*". */
+/** The prototype's route name for a pathname, whatever its language: home, a case slug, contact or privacy. Anything else is "*". */
 export const routeOf = (pathname: string) => {
-  const p = pathname.replace(/\/+$/, "");
+  const p = pathname.replace(OTHER_LANGS, "").replace(/\/+$/, "");
   if (p === "") return "home";
-  if (p === "/contact") return "contact";
+  if (p === "/contact" || p === "/privacy") return p.slice(1);
   return /^\/case-studies\/([^/]+)$/.exec(p)?.[1] ?? "*";
 };
 const sceneOf = (scenes: Scenes, route: string): Scene => scenes[route] ?? scenes["*"] ?? { acc: "acid", bg: bgState.target, ang: bgState.angTo };
@@ -233,7 +290,7 @@ export function go(route: string, scenes: Scenes, { top = true, wire = true } = 
   const app = $("#app"); if (!app) return;
   const s = sceneOf(scenes, route);
   if (wire) {
-    if (htStop) { htStop(); htStop = null; }
+    htStops.forEach((f) => f?.()); htStops = [];
     dotSets = []; spy = null;
     pageCleanups.forEach((f) => f()); pageCleanups = [];
   }
@@ -245,8 +302,11 @@ export function go(route: string, scenes: Scenes, { top = true, wire = true } = 
   if (top) scrollTo(0, 0);
   if (wire) {
     reveal(app); wireDots(app); wireToc(app);
-    $$(".contact", app).forEach(mountContact); mountFaq(app);
-    const ht = $<HTMLCanvasElement>("#ht", app); if (ht) htStop = halftone(ht);
+    const arts = $$<SVGSVGElement>(".art svg", app); arts.forEach(fitSvgText);
+    // site: the labels are measured again once the web fonts are in, and the side column with them
+    document.fonts?.ready.then(() => { if (arts[0]?.isConnected) { arts.forEach(fitSvgText); fitRail(); } }).catch(() => {});
+    $$(".contact:not(.book)", app).forEach(mountContact); mountBook(app, pageCleanups); mountFaq(app);
+    $$<HTMLCanvasElement>("#ht, canvas.ht", app).forEach((c) => htStops.push(halftone(c)));
   }
   openDD(false); if (sheetEl && !sheetEl.hidden) closeSheet();
   requestAnimationFrame(() => moveTo(currentLink()));
@@ -257,6 +317,8 @@ export function go(route: string, scenes: Scenes, { top = true, wire = true } = 
 export function start(scenes: Scenes, route: string) {
   const stopBg = background(sceneOf(scenes, route));
   const stopNav = wireNav();
+  const stopLang = wireLang();
+  addEventListener("resize", fitRail);
   const onScroll = () => { spy?.(); $(".hdr")?.classList.toggle("scrolled", scrollY > 8); };
   addEventListener("scroll", onScroll, { passive: true });
   const onClick = (e: MouseEvent) => {
@@ -265,5 +327,5 @@ export function start(scenes: Scenes, route: string) {
   };
   document.addEventListener("click", onClick);
   if (!reduce) dotsRaf = requestAnimationFrame(dotsTick);
-  return () => { stopBg(); stopNav(); removeEventListener("scroll", onScroll); document.removeEventListener("click", onClick); cancelAnimationFrame(dotsRaf); lastT = null; };
+  return () => { stopBg(); stopNav(); stopLang(); removeEventListener("resize", fitRail); removeEventListener("scroll", onScroll); document.removeEventListener("click", onClick); cancelAnimationFrame(dotsRaf); lastT = null; };
 }

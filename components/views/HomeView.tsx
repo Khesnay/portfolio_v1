@@ -1,21 +1,17 @@
-import type { Metadata } from "next";
 import { CaseCard } from "@/components/CaseCard";
 import { ContactBlock } from "@/components/ContactBlock";
 import { Split } from "@/components/Split";
-import { getCases, getSite, isBookingOn } from "@/content";
-import { pageMetadata } from "@/lib/metadata";
+import { getCases, getJobTitle, getSite, localHref, type Lang } from "@/content";
 
-export const metadata: Metadata = pageMetadata("home", "/");
-
-export default function Home() {
-  const site = getSite();
+export function HomeView({ lang }: { lang: Lang }) {
+  const site = getSite(lang);
   const { hero, cases, footer } = site;
   const person = {
     "@context": "https://schema.org",
     "@type": "Person",
     name: site.name,
-    url: site.baseUrl,
-    jobTitle: "Software engineer",
+    url: `${site.baseUrl}${localHref(lang, "/") === "/" ? "" : localHref(lang, "/")}`,
+    jobTitle: getJobTitle(lang),
     sameAs: [footer.linkedin.href, footer.github.href],
   };
   return (
@@ -42,11 +38,11 @@ export default function Home() {
           <p className="rv">{cases.body}</p>
         </div>
         <div className="cards">
-          {getCases().map((c) => <CaseCard key={c.slug} c={c} cta={cases.cta} instance={`card-${c.slug}`} />)}
+          {getCases(lang).map((c) => <CaseCard key={c.slug} c={c} cta={cases.cta} lang={lang} instance={`card-${c.slug}`} />)}
         </div>
       </section>
       <section className="section wrap">
-        <ContactBlock id="contact-home" copy={site.contact} booking={isBookingOn()} />
+        <ContactBlock id="contact-home" copy={site.contact} />
       </section>
     </>
   );

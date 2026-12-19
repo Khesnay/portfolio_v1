@@ -8,7 +8,6 @@ const body = {
   email: "ada@example.com",
   company: "Analytical Engines",
   message: "A small internal tool, by March.",
-  consent: true,
   turnstileToken: "token-123",
 };
 
@@ -31,7 +30,7 @@ let error: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   send = vi.fn(async () => ({ messageId: "m1" }));
-  env = { MAILER: { send } as unknown as MessageEnv["MAILER"], TURNSTILE_SECRET_KEY: "secret", MAIL_FROM: "website@khsdigital.com", MAIL_TO: "max@example.com" };
+  env = { MAILER: { send } as unknown as MessageEnv["MAILER"], TURNSTILE_SECRET_KEY: "secret", MAIL_FROM: "contact@khsdigital.com", MAIL_TO: "max@example.com" };
   error = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
@@ -105,9 +104,9 @@ describe("POST /api/message", () => {
   });
 
   it("rejects invalid fields with the field names", async () => {
-    const r = await handleMessage(req({ body: JSON.stringify({ ...body, consent: false, email: "x" }) }), env, siteverify({ success: true }));
+    const r = await handleMessage(req({ body: JSON.stringify({ ...body, firstName: "", email: "x" }) }), env, siteverify({ success: true }));
     expect(r.status).toBe(422);
-    expect((await json(r)).fields).toEqual(expect.arrayContaining(["consent", "email"]));
+    expect((await json(r)).fields).toEqual(expect.arrayContaining(["firstName", "email"]));
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -117,10 +116,19 @@ describe("POST /api/message", () => {
     expect(await json(r)).toEqual({ ok: true });
     expect(send).toHaveBeenCalledOnce();
     const mail = send.mock.calls[0]![0];
-    expect(mail).toMatchObject({ from: { email: "website@khsdigital.com" }, to: "max@example.com", replyTo: { email: "ada@example.com", name: "Ada Lovelace" } });
+    expect(mail).toMatchObject({ from: { email: "contact@khsdigital.com" }, to: "max@example.com", replyTo: { email: "ada@example.com", name: "Ada Lovelace" } });
     expect(mail.subject).toContain("Ada Lovelace");
     expect(mail.text).toContain("A small internal tool, by March.");
     expect(mail.text).toContain("Analytical Engines");
+    expect(mail.text).not.toMatch(/consent/i);
+  });
+
+  it("logs nothing about the visitor, whatever happens", async () => {
+    send.mockRejectedValueOnce(new Error("could not deliver to ada@example.com: A small internal tool, by March."));
+    await handleMessage(req(), env, siteverify({ success: true }));
+    await handleMessage(req({ body: JSON.stringify({ ...body, email: "x" }) }), env, siteverify({ success: true }));
+    const logged = JSON.stringify(error.mock.calls);
+    for (const secret of ["Ada", "Lovelace", "ada@example.com", "Analytical", "internal tool", "203.0.113.9"]) expect(logged).not.toContain(secret);
   });
 
   it("returns 503 when the email binding is missing", async () => {

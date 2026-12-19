@@ -10,32 +10,35 @@ const fill = async (form: Locator) => {
   await form.getByLabel("First name").fill("Ada");
   await form.getByLabel("Last name").fill("Lovelace");
   await form.getByLabel("Email", { exact: true }).fill("ada@example.com");
-  await form.getByLabel("What do you need built, and by when?").fill("A small internal tool, by March.");
-  await form.getByLabel(/I agree/).check();
+  await form.getByLabel("Your project or role, and timeline").fill("A small internal tool, by March.");
 };
 
 for (const [name, path, id] of [["home", "/", "contact-home"], ["contact page", "/contact", "contact-page"]] as const) {
   test.describe(`contact block on ${name}`, () => {
-    test("shows the form only, never loads Cal.com, and the panel never clips", async ({ page }) => {
-      const calRequests: string[] = [];
-      page.on("request", (r) => { if (/cal\.com/.test(r.url())) calRequests.push(r.url()); });
+    test("shows the form with the privacy line, no consent box, and the panel never clips", async ({ page }) => {
       await page.goto(path);
       const block = page.locator(`#${id}`);
       await block.scrollIntoViewIfNeeded();
       const panel = block.locator("[data-panel]");
       await expect(block.locator("form")).toBeVisible();
+      await expect(block.locator(".l p")).toHaveText("Tell me about the project or the role, and your timeline. I reply by email within three working days, with a clear next step.");
       await expect(block.getByLabel("Email", { exact: true })).toHaveAttribute("placeholder", "name@firm.com");
       await expect(block.getByLabel("Email", { exact: true })).toHaveAttribute("autocomplete", "email");
-      // call booking is off for v1: no mode buttons, no call note, no calendar
-      await expect(block.getByRole("button", { name: "Send a message" })).toHaveCount(0);
-      await expect(block.getByRole("button", { name: "Book a call" })).toHaveCount(0);
-      await expect(block.locator(".note, .ctas, iframe, .cal-view")).toHaveCount(0);
+      await expect(block.getByLabel("Your project or role, and timeline")).toHaveAttribute("placeholder", "A few lines on the project or role, and the timeline.");
+      // no helper text under Email, no consent checkbox, no switch between a message and a call
+      await expect(block.locator('input[type="checkbox"], .hint, .emh, .note, .ctas, iframe')).toHaveCount(0);
+      // under the inputs, left of Send
+      const consent = block.locator("form .end .consent");
+      await expect(consent).toHaveText("Your details are used only to reply. See the privacy notice.");
+      await expect(consent.getByRole("link", { name: "privacy notice" })).toHaveAttribute("href", "/privacy");
+      const [c, send] = [await consent.boundingBox(), await block.getByRole("button", { name: "Send" }).boundingBox()];
+      if (page.viewportSize()!.width > 700) expect(c!.x + c!.width).toBeLessThanOrEqual(send!.x);
       await fits(panel);
       // the gap between the two columns of inputs is 24 px
       await expect(block.locator(".form")).toHaveCSS("column-gap", "24px");
-      await page.waitForTimeout(500);
-      expect(calRequests).toEqual([]);
-      expect(await page.locator('script[src*="cal.com"]').count()).toBe(0);
+      await consent.getByRole("link").click();
+      await expect(page).toHaveURL(/\/privacy$/);
+      await expect(page.locator("h1")).toHaveText("Privacy");
     });
   });
 }
@@ -65,7 +68,7 @@ test.describe("message form", () => {
     await page.goto("/contact");
     const form = page.locator("#contact-page form");
     await form.getByRole("button", { name: "Send" }).click();
-    await expect(form.getByRole("status")).toHaveText("Add your name, a valid email, a message, and tick the consent box.");
+    await expect(form.getByRole("status")).toHaveText("Add your name, a valid email and a message.");
     expect(called).toBe(false);
   });
 
@@ -85,7 +88,7 @@ test.describe("message form", () => {
     await expect(status).toHaveAttribute("data-state", "sending");
     await expect(form.getByRole("button", { name: "Send" })).toBeDisabled();
     await expect(status).toHaveText("Thanks. I reply by email within three working days.");
-    expect(body).toMatchObject({ firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", consent: true, turnstileToken: "test-token" });
+    expect(body).toEqual({ firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", company: "", message: "A small internal tool, by March.", turnstileToken: "test-token" });
     await expect(form.getByLabel("First name")).toHaveValue("");
   });
 
@@ -99,6 +102,14 @@ test.describe("message form", () => {
     await expect(form.getByRole("status")).toHaveAttribute("data-state", "error");
     await expect(form.getByRole("status")).not.toHaveText(/Thanks/);
     await expect(form.getByLabel("First name")).toHaveValue("Ada");
+  });
+
+  test("works in French, with the French messages", async ({ page }) => {
+    await page.goto("/fr/contact");
+    const form = page.locator("#contact-page form");
+    await form.getByRole("button", { name: "Envoyer" }).click();
+    await expect(form.getByRole("status")).toHaveText("Indiquez votre nom, un e-mail valide et un message.");
+    await expect(form.locator(".consent a")).toHaveAttribute("href", "/fr/privacy");
   });
 
   test("the real endpoint refuses a post when it is not configured", async ({ request, baseURL }) => {
@@ -132,9 +143,9 @@ test.describe("FAQ", () => {
   test("comes before the contact block, with the five questions verbatim", async ({ page }) => {
     await page.goto("/contact");
     await expect(page.locator(".faq .q button span")).toHaveText([
-      "What happens on the 30-minute call?",
-      "Can I send a message instead of booking?",
-      "When can I book a call?",
+      "What happens after I send a message?",
+      "What should I put in the message?",
+      "Can we talk on a call?",
       "Do you need access to our production systems?",
       "Do you give compliance or legal advice?",
     ]);

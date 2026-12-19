@@ -10,14 +10,14 @@ describe("uniquifySvg", () => {
 
   it("leaves no shared ids between two copies of the same illustration", () => {
     const ids = (s: string) => [...s.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
-    const a = ids(uniquifySvg(getIllustration("tr-hero"), "rail"));
-    const b = ids(uniquifySvg(getIllustration("tr-hero"), "card"));
+    const a = ids(uniquifySvg(getIllustration("tr-hero", "en"), "rail"));
+    const b = ids(uniquifySvg(getIllustration("tr-hero", "en"), "card"));
     expect(a.length).toBeGreaterThan(0);
     expect(a.filter((id) => b.includes(id))).toEqual([]);
   });
 
   it("keeps every reference pointing at an id that exists", () => {
-    const s = uniquifySvg(getIllustration("cs-monitor"), "x");
+    const s = uniquifySvg(getIllustration("cs-monitor", "fr"), "x");
     const ids = new Set([...s.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
     for (const m of s.matchAll(/url\(#([^)]+)\)/g)) expect(ids.has(m[1])).toBe(true);
   });

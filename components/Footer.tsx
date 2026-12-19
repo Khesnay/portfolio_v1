@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { getSite } from "@/content";
+import { getSite, type Lang } from "@/content";
 
-export function Footer() {
-  const { tagline, footer, nav } = getSite();
+export function Footer({ lang }: { lang: Lang }) {
+  const { tagline, footer, nav } = getSite(lang);
   return (
     <footer className="foot">
       <div className="wrap">
